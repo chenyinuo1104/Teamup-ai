@@ -1,0 +1,344 @@
+import {
+  adaptSixTables,
+  splitProfile,
+  type SixTablePayload,
+} from "./six-table-adapter";
+import { messageRevision } from "../mock/message-read.js";
+import { api } from "../mock/api.js";
+import type {
+  Commands,
+  Results,
+  Screen,
+  ScreenQuery,
+  Team,
+  Person,
+  SessionUser,
+  Profile,
+  PublicProfile,
+  TeamRequest,
+  Match,
+} from "../types";
+// No endpoint is assumed: backend-confirmed operation URLs are supplied in this map.
+export interface Endpoint {
+  url: string;
+  method: "GET" | "POST" | "PATCH";
+}
+export interface ServiceConfig {
+  mode: "mock" | "api";
+  responseFormat?: "screen" | "six-tables";
+  mockAI?: boolean;
+  endpoints?: Partial<Record<keyof Commands | "screen", Endpoint>>;
+}
+let configuration: ServiceConfig = { mode: "mock" };
+export function configureService(config: ServiceConfig) {
+  configuration = config;
+}
+export function serviceMode() {
+  return configuration.mode;
+}
+export class ServiceError extends Error {
+  constructor(
+    message: string,
+    public status = 0,
+  ) {
+    super(message);
+  }
+}
+async function remote(
+  operation: string,
+  payload: unknown,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  const endpoint =
+    configuration.endpoints?.[
+      operation as keyof NonNullable<ServiceConfig["endpoints"]>
+    ];
+  if (!endpoint)
+    throw new ServiceError(
+      "该接口尚未配置，请与后端确认 API.md；可切回 Mock 模式继续开发",
+      501,
+    );
+  const url =
+    endpoint.method === "GET"
+      ? `${endpoint.url}${endpoint.url.includes("?") ? "&" : "?"}query=${encodeURIComponent(JSON.stringify(payload))}`
+      : endpoint.url;
+  const res = await fetch(url, {
+    method: endpoint.method,
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    ...(endpoint.method === "GET" ? {} : { body: JSON.stringify(payload) }),
+    signal,
+  });
+  if (!res.ok)
+    throw new ServiceError(
+      res.status === 401
+        ? "请先登录"
+        : res.status === 403
+          ? "没有访问权限"
+          : `请求失败（${res.status}）`,
+      res.status,
+    );
+  if (res.status === 204) return null;
+  return res.json();
+}
+const preferences = [
+  "interests",
+  "category",
+  "role",
+  "hours",
+  "goal",
+  "cross",
+  "online",
+  "invitations",
+] as const;
+function publicPerson(u: { id: string; profile: Profile }): Person {
+  const p = { ...u.profile };
+  for (const key of preferences) Reflect.deleteProperty(p, key);
+  return { id: u.id, profile: p as PublicProfile };
+}
+// Adapter accepts teams with embedded competition and no competitionId. Counts remain authoritative.
+export function adaptTeam(
+  t: Omit<Team, "memberCount" | "roleSummary"> &
+    Partial<Pick<Team, "memberCount" | "roleSummary">>,
+): Team {
+  return {
+    ...t,
+    competition: t.competition || { name: "未提供比赛名称", category: "" },
+    memberCount: t.memberCount ?? t.members.length,
+    roleSummary: t.roleSummary ?? [...new Set(t.members.map((m) => m.role))],
+  };
+}
+export async function loadScreen(
+  query: ScreenQuery,
+  signal?: AbortSignal,
+): Promise<Screen> {
+  await Promise.resolve();
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  if (configuration.mode === "api") {
+    if (query.path === "/messages" && configuration.endpoints?.markRead)
+      await remote(
+        "markRead",
+        { category: query.messageTab || "applications" },
+        signal,
+      );
+    const response = await remote("screen", query, signal);
+    const screen =
+      configuration.responseFormat === "six-tables"
+        ? adaptSixTables(response as SixTablePayload)
+        : (response as Screen);
+    if (!screen || !Array.isArray(screen.teams) || !screen.counts)
+      throw new ServiceError("后端数据结构尚未匹配，请确认 API.md", 502);
+    screen.teams = screen.teams.map(adaptTeam);
+    screen.accounts = [];
+    screen.people = screen.user
+      ? screen.people.map((p) => publicPerson(p as SessionUser))
+      : [];
+    screen.teams = screen.teams.map((t) =>
+      screen.user ? t : { ...t, members: [] },
+    );
+    screen.demo = false;
+    return screen;
+  }
+  const rawUser = api.user() as SessionUser | undefined;
+  const user = rawUser
+    ? { id: rawUser.id, email: rawUser.email, profile: rawUser.profile }
+    : undefined;
+  // Examples are explicitly Mock fixtures, never inserted into API data.
+  if (query.path === "/messages" && user) {
+    api.ensureMessageExamples();
+    api.markMessageCategoryRead(query.messageTab || "applications");
+  }
+  const db = api.read() as {
+    users: SessionUser[];
+    teams: (Team & { competitionId?: string })[];
+    competitions: { id: string; name: string; category: string }[];
+    requests: TeamRequest[];
+    messageReads?: Record<string, Record<string, string>>;
+  };
+  const rawTeams = db.teams.map((t) => ({
+    ...t,
+    competition:
+      t.competition || db.competitions.find((c) => c.id === t.competitionId),
+  }));
+  let teams = rawTeams.map((t) => adaptTeam(t as unknown as Team));
+  if (query.path === "/")
+    teams = teams.filter((t) => t.status === "招募中").slice(0, 3);
+  if (query.path.startsWith("/teams/"))
+    teams = teams.filter((t) => t.id === query.path.split("/")[2]);
+  if (query.path === "/my-teams")
+    teams = user
+      ? teams.filter(
+          (t) =>
+            t.captainId === user.id ||
+            t.members.some((m) => m.userId === user.id),
+        )
+      : [];
+  if (query.path === "/teams")
+    teams = teams.filter(
+      (t) =>
+        t.status === "招募中" &&
+        t.deadline >= new Date().toISOString().slice(0, 10) &&
+        (!query.ai ||
+          api.matchesNeed(
+            rawTeams.find((r) => r.id === t.id),
+            query.need || "",
+          )),
+    );
+  const matches: Record<string, Match> = {};
+  if (user && query.ai)
+    for (const t of teams)
+      matches[t.id] = api.match(
+        rawTeams.find((r) => r.id === t.id),
+        user,
+        query.need || "",
+      ) as Match;
+  const own = rawTeams.find(
+    (t) => t.id === query.manageId && t.captainId === user?.id,
+  );
+  const eligible = own
+    ? db.users.filter(
+        (p) =>
+          p.id !== user?.id &&
+          p.profile.invitations &&
+          !own.members.some((m) => m.userId === p.id),
+      )
+    : [];
+  if (own) for (const p of eligible) matches[p.id] = api.match(own, p) as Match;
+  const relatedIds = new Set(
+    teams.flatMap((t) => t.members.map((m) => m.userId)),
+  );
+  const requests =
+    user && query.path === "/messages"
+      ? db.requests.filter((r) => r.fromId === user.id || r.toId === user.id)
+      : [];
+  for (const r of requests) {
+    relatedIds.add(r.fromId);
+    relatedIds.add(r.toId);
+  }
+  const people = user
+    ? db.users
+        .filter(
+          (p) =>
+            relatedIds.has(p.id) ||
+            eligible.some((e) => e.id === p.id) ||
+            query.path === `/talent/${p.id}`,
+        )
+        .map((p) => publicPerson(p as unknown as SessionUser))
+    : [];
+  if (!user) teams = teams.map((t) => ({ ...t, members: [] }));
+  return {
+    user: user || null,
+    accounts: db.users.map((u) => ({
+      id: u.id,
+      name: u.profile.name,
+      school: u.profile.school,
+    })),
+    teams,
+    people,
+    requests: requests.map((r) => ({
+      ...r,
+      eventVersion: r.eventVersion || 1,
+      fromReadVersion:
+        db.messageReads?.[r.fromId]?.[r.id] === messageRevision(r)
+          ? r.eventVersion || 1
+          : 0,
+      toReadVersion:
+        db.messageReads?.[r.toId]?.[r.id] === messageRevision(r)
+          ? r.eventVersion || 1
+          : 0,
+    })),
+    counts: api.messageCounts() as Screen["counts"],
+    matches,
+    intent: api.parseNeed(query.need || ""),
+    demo: true,
+  };
+}
+export async function command<K extends keyof Commands>(
+  operation: K,
+  payload: Commands[K],
+): Promise<Results[K]> {
+  await Promise.resolve();
+  if (configuration.mode === "api") {
+    if (
+      operation === "analyze" &&
+      !configuration.endpoints?.analyze &&
+      configuration.mockAI !== false
+    ) {
+      const p = payload as Commands["analyze"];
+      const slots = Math.max(0, p.draft.target - p.draft.members.length);
+      const roles = ["前端开发", "算法开发", "产品设计", "商业策划"].filter(
+        (r) => p.need.includes(r),
+      );
+      const selected = roles.length ? roles : ["前端开发"];
+      return {
+        demo: true,
+        existing: [],
+        gaps: selected,
+        reason: p.need,
+        positions: selected.slice(0, slots).map((role, i) => ({
+          id: crypto.randomUUID(),
+          role,
+          skills:
+            role === "算法开发"
+              ? ["Python"]
+              : role === "前端开发"
+                ? ["JavaScript"]
+                : role === "产品设计"
+                  ? ["Figma"]
+                  : ["商业分析"],
+          count: i === 0 ? slots - Math.min(selected.length, slots) + 1 : 1,
+        })),
+      } as unknown as Results[K];
+    }
+    const body =
+      operation === "saveProfile"
+        ? splitProfile((payload as Commands["saveProfile"]).profile)
+        : payload;
+    return (await remote(operation, body)) as Results[K];
+  }
+  // Mock internals are confined to this adapter; components receive scoped view models only.
+  const p = payload as Commands[keyof Commands];
+  let result: unknown;
+  switch (operation) {
+    case "switchUser":
+      api.switchUser((p as Commands["switchUser"]).id);
+      break;
+    case "auth": {
+      const a = p as Commands["auth"];
+      api.auth(a.email, a.password, a.register);
+      break;
+    }
+    case "saveProfile":
+      api.saveProfile((p as Commands["saveProfile"]).profile);
+      break;
+    case "analyze": {
+      const a = p as Commands["analyze"];
+      result = api.analyze(a.draft, a.need);
+      break;
+    }
+    case "publish": {
+      const t = api.publish((p as Commands["publish"]).draft);
+      result = adaptTeam(t as unknown as Team);
+      break;
+    }
+    case "updateTeam": {
+      const a = p as Commands["updateTeam"];
+      api.updateTeam(a.id, a.patch);
+      break;
+    }
+    case "send": {
+      const a = p as Commands["send"];
+      api.send(a.type, a.teamId, a.positionId, a.targetId, a.message);
+      break;
+    }
+    case "respond": {
+      const a = p as Commands["respond"];
+      result = api.respond(a.id, a.status);
+      break;
+    }
+    case "markRead":
+      api.markMessageCategoryRead((p as Commands["markRead"]).category);
+      break;
+  }
+  return result as Results[K];
+}
