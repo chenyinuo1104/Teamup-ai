@@ -137,6 +137,42 @@ assert.equal(
 );
 await go("/talent/u2", "请登录后继续");
 console.log("PASS guest profile/member protection");
+await go("/auth", "登录 / 注册");
+await page.getByRole("button", { name: "注册账号", exact: true }).click();
+await page
+  .getByLabel("邮箱", { exact: true })
+  .fill("frontend-acceptance@example.com");
+await page.getByLabel("密码（至少 6 位）", { exact: true }).fill("DemoOnly123");
+await page.getByRole("button", { name: "注册", exact: true }).click();
+await page.getByLabel("昵称", { exact: true }).waitFor();
+await page.getByLabel("昵称", { exact: true }).fill("注册验收同学");
+await page.getByRole("button", { name: "保存档案", exact: true }).click();
+await page
+  .getByRole("heading", { name: "注册验收同学", exact: true })
+  .waitFor();
+await page.getByRole("button", { name: "退出", exact: true }).click();
+await go("/auth", "登录 / 注册");
+await page.getByRole("button", { name: "邮箱登录", exact: true }).click();
+await page
+  .getByLabel("邮箱", { exact: true })
+  .fill("frontend-acceptance@example.com");
+await page
+  .getByLabel("密码（至少 6 位）", { exact: true })
+  .fill("wrong-demo-password");
+await page.getByRole("button", { name: "登录", exact: true }).click();
+await page.getByText("邮箱或密码错误", { exact: true }).waitFor();
+await page.getByLabel("密码（至少 6 位）", { exact: true }).fill("DemoOnly123");
+await page.getByRole("button", { name: "登录", exact: true }).click();
+await page
+  .getByRole("heading", { name: "注册验收同学", exact: true })
+  .waitFor();
+await page.reload();
+await page
+  .getByRole("heading", { name: "注册验收同学", exact: true })
+  .waitFor();
+console.log(
+  "PASS Mock register, logout, wrong-password rejection, login and session reload",
+);
 assert.deepEqual(errors, []);
 console.log("PASS 9 pages; no browser errors");
 await browser.close();

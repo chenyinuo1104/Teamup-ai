@@ -262,7 +262,7 @@ export async function command<K extends keyof Commands>(
     if (
       operation === "analyze" &&
       !configuration.endpoints?.analyze &&
-      configuration.mockAI !== false
+      configuration.mockAI === true
     ) {
       const p = payload as Commands["analyze"];
       const slots = Math.max(0, p.draft.target - p.draft.members.length);

@@ -12,7 +12,7 @@
 
 页面仅调用 `loadScreen` 与异步 `command`，不读取 Mock 数据库。类型位于 `src/features/teamup/types.ts`。`services/six-table-adapter.ts` 负责六表 DTO → 前端视图模型，DTO 中的 snake_case 是待确认别名，不是数据库迁移或已确认列名。
 
-后端可在 `services/service.ts` 中组装各真实接口，也可将已确认的 URL/方法传入 `configureService`。开发时可使用 localStorage 的 `teamup-service-config` JSON 配置 `mode: "api"`、`endpoints`（操作名 → `{url, method}`）及 `responseFormat: "six-tables"`。不内置未经确认的业务 URL。缺少 screen/业务接口时显式报错；默认全 Mock 可独立开发，API 模式仅允许未配置的 AI 需求解析回退至带 demo 标记的模拟结果，不将真实会话的写操作混入 Mock 库。API 模式不可切换测试账号。
+后端可在 `services/service.ts` 中组装各真实接口，也可将已确认的 URL/方法传入 `configureService`。开发时可使用 localStorage 的 `teamup-service-config` JSON 配置 `mode: "api"`、`endpoints`（操作名 → `{url, method}`）及 `responseFormat: "six-tables"`。不内置未经确认的业务 URL。缺少 screen/业务接口时显式报错；默认全 Mock 可独立开发，API 模式默认不降级；仅在显式配置 `mockAI: true` 且未配置真实 AI 需求解析接口时，才使用带 demo 标记的模拟结果；已配置真实接口的 HTTP/网络错误始终向页面反馈，不回退 Mock，不将真实会话的写操作混入 Mock 库。API 模式不可切换测试账号。
 
 `screen` 是前端服务的聚合操作，不要求后端新增同名端点。可按页面聚合后端现有接口。使用 GET 映射时当前封装将查询作为 JSON `query` 参数，需按最终协议改映射；不应未经确认直接把它视为后端协议。
 

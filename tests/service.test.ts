@@ -136,6 +136,7 @@ test("unconfigured API fails explicitly; configured AI fallback stays marked dem
     loadScreen({ path: "/" }),
     (e) => e instanceof ServiceError && e.status === 501,
   );
+  configureService({ mode: "api", mockAI: true });
   const analysis = await command("analyze", {
     draft: {
       competitionName: "x",
@@ -257,6 +258,51 @@ test("API transport adapts six tables and distinguishes permission failures with
         (e) => e instanceof ServiceError && e.status === status,
       );
     }
+  } finally {
+    globalThis.fetch = original;
+    configureService({ mode: "mock" });
+  }
+});
+
+test("API AI simulation requires explicit opt-in and never replaces a failing real endpoint", async () => {
+  const original = globalThis.fetch;
+  const input = {
+    draft: {
+      competitionName: "验收",
+      category: "科技创新",
+      name: "验收",
+      intro: "测试",
+      idea: "测试",
+      target: 3,
+      goal: "作品落地",
+      hours: 10,
+      collaboration: "线上",
+      deadline: "2027-06-30",
+      members: [{ userId: "u1", role: "产品设计" }],
+      positions: [],
+    },
+    need: "前端开发",
+  };
+  try {
+    configureService({ mode: "api" });
+    await assert.rejects(
+      command("analyze", input),
+      (e) => e instanceof ServiceError && e.status === 501,
+    );
+    configureService({
+      mode: "api",
+      mockAI: true,
+      endpoints: { analyze: { url: "/test-fixture-only", method: "POST" } },
+    });
+    globalThis.fetch = async () => new Response("", { status: 500 });
+    await assert.rejects(
+      command("analyze", input),
+      (e) => e instanceof ServiceError && e.status === 500,
+    );
+    globalThis.fetch = async () => {
+      throw new TypeError("network unavailable");
+    };
+    await assert.rejects(command("analyze", input), /network unavailable/);
   } finally {
     globalThis.fetch = original;
     configureService({ mode: "mock" });

@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import assert from "node:assert/strict";
 const server = spawn(
   process.execPath,
   [
@@ -20,6 +21,10 @@ try {
     server.on("exit", (code) => reject(Error("server exited " + code)));
     setTimeout(() => reject(Error("server startup timeout")), 20000).unref();
   });
+  const health = await fetch("http://127.0.0.1:3001/api/health");
+  assert.equal(health.status, 200);
+  assert.deepEqual(await health.json(), { status: "ok", service: "TeamUp AI" });
+  console.log("PASS actual HTTP GET /api/health");
   if (process.argv.includes("--visual")) await import("./visual-ui.mjs");
   else await import("./migration-ui.mjs");
 } finally {
