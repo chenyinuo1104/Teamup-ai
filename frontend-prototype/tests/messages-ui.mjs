@@ -1,0 +1,14 @@
+import {chromium} from '@playwright/test';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({headless:true,channel:'chrome'}),page=await browser.newPage({viewport:{width:390,height:844}});
+await page.goto('http://localhost:5173/#/messages');
+const tabs=[['收到的加入申请',2],['收到的组队邀请',2],['发出的加入申请',2],['发出的组队邀请',3]];
+async function checkTotal(){const values=await page.locator('.message-tab-badge').allTextContents();const sum=values.reduce((a,b)=>a+Number(b),0),badge=page.locator('.tabbar .badge');assert.equal(await badge.count(),sum?1:0);if(sum)assert.equal(await badge.innerText(),String(sum));}
+assert.equal(await page.getByRole('button',{name:tabs[0][0],exact:true}).locator('.message-tab-badge').count(),0);await checkTotal();
+for(const [name,count] of tabs){await page.getByRole('button',{name,exact:true}).click();assert.equal(await page.locator('.request-card').count(),count);assert.equal(await page.getByRole('button',{name,exact:true}).locator('.message-tab-badge').count(),0);await checkTotal();assert.equal(await page.locator('main').evaluate(el=>el.scrollWidth>el.clientWidth),false);await page.screenshot({path:`tests/messages-${tabs.findIndex(t=>t[0]===name)}.png`});}
+assert.equal(await page.locator('.message-tab-badge,.tabbar .badge').count(),0);await page.reload();assert.equal(await page.locator('.message-tab-badge,.tabbar .badge').count(),0);
+// Reading an account's sent application must not read it for the recipient.
+await page.getByLabel('切换测试账号').selectOption('u2');await page.getByRole('button',{name:'发出的加入申请',exact:true}).click();await checkTotal();await page.getByLabel('切换测试账号').selectOption('u1');await page.getByRole('button',{name:'通过申请',exact:true}).click();await page.locator('[data-action=confirm-respond]').click();let db=await page.evaluate(()=>JSON.parse(localStorage.getItem('dazi-prototype-v1')));assert.equal(db.requests.find(r=>r.id==='demo-message-1').status,'已接受');assert.equal(db.teams.find(t=>t.id==='demo-message-team').positions[0].count,0);
+await page.getByLabel('切换测试账号').selectOption('u2');assert.equal(await page.getByRole('button',{name:'发出的加入申请',exact:true}).locator('.message-tab-badge').innerText(),'1');await checkTotal();await page.getByRole('button',{name:'发出的加入申请',exact:true}).click();assert.equal(await page.getByRole('button',{name:'发出的加入申请',exact:true}).locator('.message-tab-badge').count(),0);await checkTotal();
+await page.getByLabel('切换测试账号').selectOption('u1');await page.reload();assert.equal(await page.locator('.message-tab-badge,.tabbar .badge').count(),0);db=await page.evaluate(()=>JSON.parse(localStorage.getItem('dazi-prototype-v1')));assert.equal(db.requests.length,9);
+console.log('PASS: read-to-clear category badges; bottom total matches; per-account persistence; status updates create new unread notifications; members still update');await browser.close();
