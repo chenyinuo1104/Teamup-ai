@@ -1,9 +1,73 @@
 import Image from "next/image";
 import type { ReactNode, InputHTMLAttributes } from "react";
-import type { Team, Position, PublicProfile, Profile, Match } from "./types";
+import type {
+  Team,
+  Position,
+  PublicProfile,
+  Profile,
+  Match,
+  Person,
+  Skill,
+  TeamRequest,
+} from "./types";
 export const categories = ["科技创新", "商业创业", "设计创意", "数据科学"];
 export const roles = ["前端开发", "算法开发", "产品设计", "商业策划"];
 export const goals = ["冲击国奖", "积累经验", "作品落地"];
+const glyphs: Record<string, string> = {
+  arrow: "M5 12h14m-6-6 6 6-6 6",
+  diagonal: "M6 18 18 6M6 6h12v12",
+  plus: "M12 5v14M5 12h14",
+  spark: "m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z",
+  people:
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  home: "m3 10 9-7 9 7v10h-7v-6h-4v6H3Z",
+  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  message:
+    "M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5Z",
+  person: "M20 21v-2a7 7 0 0 0-14 0v2M13 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
+  school: "m3 8 9-5 9 5-9 5-9-5m4 3v6c3 3 7 3 10 0v-6M21 8v7",
+  clock: "M12 8v4l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
+  flag: "M5 21V3m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0",
+  code: "m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 20",
+  briefcase: "M8 6V3h8v3M3 7h18v14H3ZM3 12c6 4 12 4 18 0M10 13h4",
+  check: "m5 12 4 4L19 6",
+  mail: "M3 5h18v14H3Zm0 1 9 7 9-7",
+  lock: "M6 10h12v11H6ZM8 10V6a4 4 0 0 1 8 0v4",
+  calendar: "M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18",
+  search: "M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
+  filter: "M4 6h16M7 12h10m-7 6h4",
+  book: "M4 3h13a3 3 0 0 1 3 3v15H7a3 3 0 0 1-3-3Zm0 14h16",
+  award: "M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12m-4-1L6 22l6-3 6 3-2-8",
+  link: "m10 13 4-4M8 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m2 1 2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0",
+  shield: "m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z",
+  leaf: "M20 3c-1 10-3 17-10 17a7 7 0 0 1-7-7C3 6 10 4 20 3ZM3 21l11-11",
+};
+export function Icon({
+  name,
+  size = 20,
+  className = "",
+}: {
+  name: string;
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      className={`ui-icon ${className}`}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={glyphs[name] || glyphs.spark} />
+    </svg>
+  );
+}
 export function Field({
   label,
   name,
@@ -14,10 +78,23 @@ export function Field({
   name: string;
   value?: string | number;
 } & InputHTMLAttributes<HTMLInputElement>) {
+  const icon =
+    props.type === "email"
+      ? "mail"
+      : props.type === "password"
+        ? "lock"
+        : props.type === "date"
+          ? "calendar"
+          : props.type === "number"
+            ? "clock"
+            : undefined;
   return (
-    <label>
+    <label className="field-label">
       {label}
-      <input name={name} defaultValue={value} {...props} />
+      <span className={`field-control ${icon ? "has-icon" : ""}`}>
+        {icon && <Icon name={icon} size={18} />}
+        <input name={name} defaultValue={value} {...props} />
+      </span>
     </label>
   );
 }
@@ -33,7 +110,7 @@ export function Select({
   value?: string;
 }) {
   return (
-    <label>
+    <label className="field-label">
       {label}
       <select name={name} defaultValue={value}>
         {list.map((x) => (
@@ -45,6 +122,14 @@ export function Select({
     </label>
   );
 }
+const pageLabels: Record<string, [string, string]> = {
+  队伍广场: ["DISCOVER", "让合适的人，遇见同一个方向。"],
+  我的队伍: ["TEAM SPACE", "从一个想法，到一群人的作品。"],
+  个人能力档案: ["YOUR POTENTIAL", "每一种能力，都有适合它的位置。"],
+  发起组队: ["START SOMETHING", "把你的想法，变成一份组队邀请。"],
+  消息中心: ["CONNECTIONS", "每一次回应，都是合作的开始。"],
+  "登录 / 注册": ["WELCOME TO TEAMUP", "认识同频的人，一起做点有意思的事。"],
+};
 export function Title({
   name,
   description,
@@ -56,17 +141,25 @@ export function Title({
 }) {
   return (
     <div className="page-title">
-      <div>
+      <div className="title-copy">
+        <span className="eyebrow">
+          {pageLabels[name]?.[0] || "TEAMUP / COLLABORATION"}
+        </span>
         <h1>{name}</h1>
-        {description && <p className="muted">{description}</p>}
+        {(description || pageLabels[name]?.[1]) && (
+          <p className="muted">{description || pageLabels[name]?.[1]}</p>
+        )}
       </div>
-      {children}
+      {children && <div className="title-action">{children}</div>}
     </div>
   );
 }
 export function Empty({ children = "暂无相关内容" }: { children?: ReactNode }) {
   return (
     <div className="empty">
+      <span className="empty-symbol">
+        <Icon name="people" size={27} />
+      </span>
       <h3>{children}</h3>
     </div>
   );
@@ -77,24 +170,211 @@ export function LoginRequired() {
       <Empty>请登录后继续</Empty>
       <a className="button primary" href="#/auth">
         前往登录
+        <Icon name="arrow" size={17} />
       </a>
     </>
   );
 }
+export function MemberAvatar({
+  profile,
+  name,
+  role,
+  captain = false,
+  small = false,
+}: {
+  profile?: PublicProfile;
+  name?: string;
+  role?: string;
+  captain?: boolean;
+  small?: boolean;
+}) {
+  const label = profile?.name || name || role || "成员";
+  return (
+    <span
+      className={`member-avatar ${small ? "is-small" : ""}`}
+      title={label}
+      data-tone={label.charCodeAt(0) % 4}
+    >
+      {profile?.avatar && /^https?:\/\//.test(profile.avatar) ? (
+        <Image
+          src={profile.avatar}
+          width={56}
+          height={56}
+          alt={label}
+          unoptimized
+        />
+      ) : (
+        <span>{label.slice(0, 1)}</span>
+      )}
+      {captain && (
+        <span className="captain-mark" title="队长">
+          <Icon name="flag" size={9} />
+        </span>
+      )}
+    </span>
+  );
+}
+export function AvatarGroup({
+  team,
+  people = [],
+}: {
+  team: Team;
+  people?: Person[];
+}) {
+  return (
+    <div className="member-composition">
+      <div className="avatar-group" aria-label={`${team.memberCount} 位成员`}>
+        {team.members.length
+          ? team.members
+              .slice(0, 4)
+              .map((m) => (
+                <MemberAvatar
+                  key={m.userId}
+                  profile={people.find((p) => p.id === m.userId)?.profile}
+                  role={m.role}
+                  captain={m.userId === team.captainId}
+                  small
+                />
+              ))
+          : Array.from({ length: Math.min(team.memberCount, 3) }, (_, i) => (
+              <span key={i} className="anonymous-avatar">
+                <Icon name="person" size={15} />
+              </span>
+            ))}
+      </div>
+      <span>
+        <b>{team.memberCount}</b> / {team.target} 位成员
+      </span>
+    </div>
+  );
+}
+export function SkillTag({
+  skill,
+  subtle = false,
+}: {
+  skill: string | Skill;
+  subtle?: boolean;
+}) {
+  const s = typeof skill === "string" ? { name: skill } : skill;
+  return (
+    <span className={`tag skill-tag ${subtle ? "subtle" : ""}`}>
+      <span className="skill-dot" />
+      {s.name}
+      {"level" in s && <small>{s.level}</small>}
+    </span>
+  );
+}
 export function PositionCard({ position: p }: { position: Position }) {
   return (
-    <div className="position">
-      <div>
-        <h3>{p.role}</h3>
-        <div className="tags">
-          {p.skills.map((s) => (
-            <span key={s} className="tag">
-              {s}
-            </span>
-          ))}
+    <div className={`position ${p.count === 0 ? "is-full" : ""}`}>
+      <div className="position-heading">
+        <span className="position-icon">
+          <Icon
+            name={
+              p.role.includes("开发")
+                ? "code"
+                : p.role.includes("策划")
+                  ? "briefcase"
+                  : "spark"
+            }
+          />
+        </span>
+        <div>
+          <h3>{p.role}</h3>
+          <span className="position-caption">
+            {p.count > 0 ? "寻找一起完成作品的伙伴" : "当前岗位暂无空缺"}
+          </span>
         </div>
+        <strong>
+          <b>{p.count}</b>
+          <span>剩余名额</span>
+        </strong>
       </div>
-      <strong>剩余 {p.count} 人</strong>
+      <div className="tags">
+        {p.skills.map((s) => (
+          <SkillTag key={s} skill={s} subtle />
+        ))}
+      </div>
+      <div className="vacancy-track" aria-label={`剩余 ${p.count} 人`}>
+        {Array.from({ length: Math.min(p.count, 8) }, (_, i) => (
+          <span key={i} />
+        ))}
+        <small>{p.count > 0 ? `剩余 ${p.count} 人` : "名额已满"}</small>
+      </div>
+    </div>
+  );
+}
+export function AIInsight({
+  title,
+  demo,
+  children,
+  className = "",
+}: {
+  title: string;
+  demo?: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`ai-insight ${className}`}>
+      <div className="insight-heading">
+        <span className="insight-symbol">
+          <Icon name="spark" />
+        </span>
+        <div>
+          <span className="eyebrow">TEAMUP INTELLIGENCE</span>
+          <h3>{title}</h3>
+        </div>
+        {demo && <span className="demo-label">模拟结果</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+export function MatchScore({ match: m }: { match: Match }) {
+  const radius = 33,
+    circumference = 2 * Math.PI * radius;
+  return (
+    <div className="match">
+      <div className="match-overview">
+        <div
+          className="score-ring"
+          role="img"
+          aria-label={`综合匹配度 ${m.score}%`}
+        >
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="40" cy="40" r={radius} className="ring-track" />
+            <circle
+              cx="40"
+              cy="40"
+              r={radius}
+              className="ring-value"
+              strokeDasharray={`${(circumference * m.score) / 100} ${circumference}`}
+            />
+          </svg>
+          <strong>
+            {m.score}
+            <small>%</small>
+          </strong>
+        </div>
+        <div>
+          <span className="eyebrow">MATCH QUALITY</span>
+          <h4>综合匹配度</h4>
+          <p>{m.role}</p>
+        </div>
+        <Icon name="spark" size={23} />
+      </div>
+      <div className="dimensions">
+        {Object.entries(m.dimensions).map(([k, v]) => (
+          <label key={k}>
+            <span>
+              {k}
+              <b>{v}%</b>
+            </span>
+            <progress max="100" value={v} />
+          </label>
+        ))}
+      </div>
     </div>
   );
 }
@@ -120,23 +400,8 @@ export function Score({
     )[0];
   return (
     <>
-      <div className="match">
-        <strong>
-          {m.score}
-          <small>% 综合匹配度</small>
-        </strong>
-        <div className="dimensions">
-          {Object.entries(m.dimensions).map(([k, v]) => (
-            <label key={k}>
-              {k}
-              <b>{v}%</b>
-              <progress max="100" value={v} />
-            </label>
-          ))}
-        </div>
-      </div>
-      <div className="ai-reason">
-        <span className="eyebrow">AI 匹配{m.demo ? " · 模拟结果" : ""}</span>
+      <MatchScore match={m} />
+      <AIInsight title="为什么推荐" demo={m.demo} className="match-reason">
         <dl className="match-facts">
           <div>
             <dt>推荐岗位</dt>
@@ -171,7 +436,7 @@ export function Score({
             <dd>{m.risk}</dd>
           </div>
         </dl>
-      </div>
+      </AIInsight>
     </>
   );
 }
@@ -180,28 +445,51 @@ export function TeamCard({
   match,
   viewer,
   need,
+  people = [],
 }: {
   team: Team;
   match?: Match;
   viewer?: PublicProfile;
   need?: string;
+  people?: Person[];
 }) {
   return (
     <article className="card team-card">
-      <div className="row">
-        <span className="tag role">{t.competition.category}</span>
-        <span className="status">{t.status}</span>
+      <div className="team-card-top">
+        <span className="competition-emblem">
+          <Icon
+            name={
+              t.competition.category === "科技创新"
+                ? "spark"
+                : t.competition.category === "数据科学"
+                  ? "grid"
+                  : t.competition.category === "商业创业"
+                    ? "briefcase"
+                    : "leaf"
+            }
+            size={24}
+          />
+        </span>
+        <div>
+          <span className="team-category">{t.competition.category}</span>
+          <p className="competition">{t.competition.name}</p>
+        </div>
+        <span className="status" data-status={t.status}>
+          {t.status}
+        </span>
       </div>
-      <p className="muted competition">{t.competition.name}</p>
       <h3>
         <a href={`#/teams/${t.id}`}>{t.name}</a>
       </h3>
       <p className="description">{t.intro}</p>
       <section className="team-existing">
-        <h4>已有角色</h4>
+        <div className="section-microtitle">
+          <h4>已有角色</h4>
+          <Icon name="people" size={15} />
+        </div>
         <div className="tags">
           {t.roleSummary.map((r) => (
-            <span key={r} className="tag role">
+            <span key={r} className="role-chip">
               {r}
             </span>
           ))}
@@ -213,23 +501,41 @@ export function TeamCard({
           .filter((p) => p.count > 0)
           .map((p) => (
             <div className="recruit-row" key={p.id}>
-              <div className="row">
-                <span className="tag role">{p.role}</span>
-                <span className="vacancy">剩余 {p.count} 人</span>
+              <div className="recruit-role">
+                <Icon
+                  name={p.role.includes("开发") ? "code" : "briefcase"}
+                  size={17}
+                />
+                <span>{p.role}</span>
+                <span className="vacancy">
+                  剩余 <b>{p.count}</b> 人
+                </span>
               </div>
               <div className="recruit-skills">
                 <span>技能要求</span>
                 <div className="tags">
                   {p.skills.map((s) => (
-                    <span className="tag" key={s}>
-                      {s}
-                    </span>
+                    <SkillTag key={s} skill={s} subtle />
                   ))}
                 </div>
               </div>
             </div>
           ))}
       </section>
+      <div className="team-card-bottom">
+        <AvatarGroup team={t} people={people} />
+        <span className="team-goal">
+          <Icon name="flag" size={13} />
+          {t.goal}
+        </span>
+      </div>
+      <div className="team-capacity">
+        <progress
+          max={t.target}
+          value={t.memberCount}
+          aria-label="队伍成员人数"
+        />
+      </div>
       {match && <Score match={match} team={t} profile={viewer} need={need} />}
       <footer>
         <span>
@@ -237,8 +543,51 @@ export function TeamCard({
         </span>
         <a className="text-link" href={`#/teams/${t.id}`}>
           查看队伍
+          <Icon name="arrow" size={16} />
         </a>
       </footer>
+    </article>
+  );
+}
+export function TalentCard({
+  person: p,
+  team,
+  match,
+}: {
+  person: Person;
+  team: Team;
+  match: Match;
+}) {
+  return (
+    <article className="card talent-card">
+      <div className="talent-heading">
+        <MemberAvatar profile={p.profile} />
+        <div>
+          <h3>{p.profile.name}</h3>
+          <p>
+            <Icon name="school" size={14} />
+            {p.profile.school} · {p.profile.grade}
+          </p>
+          <small>{p.profile.major}</small>
+        </div>
+        <a
+          className="round-link"
+          href={`#/talent/${p.id}`}
+          aria-label={`查看${p.profile.name}的档案`}
+        >
+          <Icon name="diagonal" size={18} />
+        </a>
+      </div>
+      <div className="tags">
+        {p.profile.skills.map((s) => (
+          <SkillTag key={s.name} skill={s} />
+        ))}
+      </div>
+      <Score match={match} team={team} profile={p.profile} />
+      <a className="button secondary full" href={`#/talent/${p.id}`}>
+        查看档案
+        <Icon name="arrow" size={17} />
+      </a>
     </article>
   );
 }
@@ -251,64 +600,118 @@ export function ProfileView({
   return (
     <>
       <div className="profile-head">
-        <span className="avatar big">
-          {p.avatar && /^https?:\/\//.test(p.avatar) ? (
-            <Image
-              src={p.avatar}
-              width={60}
-              height={60}
-              alt="头像"
-              unoptimized
-            />
-          ) : (
-            p.name[0]
-          )}
-        </span>
-        <div>
-          <h2>{p.name}</h2>
-          <p>
-            {p.school} · {p.major} · {p.grade}
-          </p>
-          <p className="muted">{p.bio}</p>
+        <div className="profile-topline">
+          <span className="eyebrow">THE PERSON BEHIND THE IDEAS</span>
+          <Icon name="school" />
+        </div>
+        <div className="profile-identity">
+          <MemberAvatar profile={p} />
+          <div>
+            <h2>{p.name}</h2>
+            <p>
+              {p.school} · {p.grade}
+            </p>
+            <span className="profile-major">{p.major}</span>
+          </div>
+        </div>
+        <p className="profile-bio">{p.bio}</p>
+        <div className="profile-stats">
+          <span>
+            <b>{p.skills.length.toString().padStart(2, "0")}</b>项技能
+          </span>
+          <span>
+            <Icon name="book" />
+            个人能力档案
+          </span>
         </div>
       </div>
       <div className="detail-grid">
-        <section>
-          <h3>能力与工具</h3>
-          <div className="tags">
+        <section className="profile-section">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">WHAT I BRING</span>
+              <h3>能力与工具</h3>
+            </div>
+            <Icon name="code" />
+          </div>
+          <div className="skill-matrix">
             {p.skills.map((s) => (
-              <span className="tag" key={s.name}>
-                {s.name} · {s.level}
-              </span>
+              <div className="skill-cell" key={s.name}>
+                <div>
+                  <b>{s.name}</b>
+                  <span>{s.level}</span>
+                </div>
+                <div
+                  className="skill-level"
+                  data-level={s.level}
+                  aria-label={`${s.name}：${s.level}`}
+                >
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              </div>
             ))}
           </div>
-          <p>擅长工具：{p.tools}</p>
-          <h3>参赛经历</h3>
-          <p>{p.experience || "未填写"}</p>
-          <h3>获奖经历</h3>
-          <p>{p.awards || "未填写"}</p>
-          <h3>作品集</h3>
-          {/^https?:\/\//.test(p.portfolio) ? (
-            <a
-              className="text-link"
-              href={p.portfolio}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              查看作品集
-            </a>
-          ) : (
-            "未填写"
-          )}
+          <p className="tools-line">擅长工具：{p.tools}</p>
+          <div className="experience-item">
+            <Icon name="book" />
+            <div>
+              <h3>参赛经历</h3>
+              <p>{p.experience || "未填写"}</p>
+            </div>
+          </div>
+          <div className="experience-item">
+            <Icon name="award" />
+            <div>
+              <h3>获奖经历</h3>
+              <p>{p.awards || "未填写"}</p>
+            </div>
+          </div>
+          <div className="experience-item">
+            <Icon name="link" />
+            <div>
+              <h3>作品集</h3>
+              {/^https?:\/\//.test(p.portfolio) ? (
+                <a
+                  className="text-link"
+                  href={p.portfolio}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  查看作品集
+                  <Icon name="diagonal" size={14} />
+                </a>
+              ) : (
+                "未填写"
+              )}
+            </div>
+          </div>
         </section>
         {prefs && (
-          <section>
-            <h3>参赛意向</h3>
+          <section className="profile-section preferences-section">
+            <div className="section-heading">
+              <div>
+                <span className="eyebrow">MY NEXT CHAPTER</span>
+                <h3>参赛意向</h3>
+              </div>
+              <Icon name="flag" />
+            </div>
             <p>感兴趣的比赛：{prefs.interests}</p>
-            <p>比赛类别：{prefs.category}</p>
-            <p>意向角色：{prefs.role}</p>
-            <p>每周可投入 {prefs.hours} 小时</p>
-            <p>参赛目标：{prefs.goal}</p>
+            <div className="preference-grid">
+              <span>
+                比赛类别<b>{prefs.category}</b>
+              </span>
+              <span>
+                意向角色<b>{prefs.role}</b>
+              </span>
+              <span>
+                每周投入<b>{prefs.hours} 小时</b>
+              </span>
+              <span>
+                参赛目标<b>{prefs.goal}</b>
+              </span>
+            </div>
             <p>
               跨校组队：{prefs.cross ? "接受" : "不接受"} · 线上协作：
               {prefs.online ? "接受" : "不接受"}
@@ -320,9 +723,128 @@ export function ProfileView({
     </>
   );
 }
+export function StepProgress({
+  steps,
+  current,
+}: {
+  steps: string[];
+  current: number;
+}) {
+  return (
+    <div className="step-progress">
+      <div className="step-summary">
+        <span>创建你的队伍</span>
+        <b>
+          {String(current + 1).padStart(2, "0")}
+          <small> / {String(steps.length).padStart(2, "0")}</small>
+        </b>
+      </div>
+      <ol className="stepper">
+        {steps.map((s, i) => (
+          <li
+            key={s}
+            className={i === current ? "active" : i < current ? "complete" : ""}
+            aria-current={i === current ? "step" : undefined}
+          >
+            <b>{i < current ? <Icon name="check" size={12} /> : i + 1}</b>
+            <small>{s}</small>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+export function MessageCard({
+  request: r,
+  person: p,
+  team: t,
+  type,
+  children,
+}: {
+  request: TeamRequest;
+  person?: Person;
+  team?: Team;
+  type: "application" | "invitation";
+  children: ReactNode;
+}) {
+  return (
+    <article className="card request-card" data-state={r.status}>
+      <div className="message-heading">
+        <MemberAvatar profile={p?.profile} name="成员" small />
+        <div>
+          <h3>
+            {p?.profile.name || "成员"} ·{" "}
+            {type === "application" ? "加入申请" : "组队邀请"}
+          </h3>
+          <time>{new Date(r.createdAt).toLocaleString("zh-CN")}</time>
+        </div>
+        <span className="status" data-status={r.status}>
+          {r.status}
+        </span>
+      </div>
+      <div className="message-context">
+        <Icon name="people" size={15} />
+        <a className="text-link" href={`#/teams/${r.teamId}`}>
+          {t?.name || "队伍不可用"}
+        </a>
+        <span>
+          {t?.positions.find((p) => p.id === r.positionId)?.role ||
+            "岗位已调整"}
+        </span>
+      </div>
+      <p className="message-quote">{r.message}</p>
+      <div className="actions">{children}</div>
+    </article>
+  );
+}
+export function BottomNavigation({
+  path,
+  unread,
+}: {
+  path: string;
+  unread: number;
+}) {
+  const nav = [
+    ["/", "首页", "home"],
+    ["/teams", "队伍广场", "grid"],
+    ["/my-teams", "我的队伍", "people"],
+    ["/messages", "消息中心", "message"],
+    ["/profile", "个人档案", "person"],
+  ];
+  return (
+    <nav className="tabbar" aria-label="主导航">
+      {nav.map(([url, label, icon]) => {
+        const active =
+          path === url || (url === "/teams" && path.startsWith("/teams/"));
+        return (
+          <a
+            key={url}
+            href={`#${url}`}
+            className={active ? "active" : ""}
+            aria-current={active ? "page" : undefined}
+          >
+            <span className="nav-icon">
+              <Icon name={icon} size={21} />
+              {url === "/messages" && unread > 0 && (
+                <b className="badge" title={`${unread} 条未读消息`}>
+                  {unread > 99 ? "99+" : unread}
+                </b>
+              )}
+            </span>
+            <span>{label}</span>
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
 export function PositionEditor({ positions }: { positions: Position[] }) {
   return positions.map((p, i) => (
     <div className="position-edit" key={p.id}>
+      <div className="editor-index">
+        <Icon name="briefcase" size={16} />
+        <span>招募岗位 {String(i + 1).padStart(2, "0")}</span>
+      </div>
       <Select label="岗位" name={`role_${i}`} list={roles} value={p.role} />
       <Field
         label="技能要求（用逗号分隔）"

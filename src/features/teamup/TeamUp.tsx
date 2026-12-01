@@ -36,7 +36,14 @@ import {
   PositionCard,
   ProfileView,
   PositionEditor,
-  Score,
+  Icon,
+  AvatarGroup,
+  MemberAvatar,
+  AIInsight,
+  StepProgress,
+  TalentCard,
+  MessageCard,
+  BottomNavigation,
 } from "./components";
 const fresh = (id = ""): Draft => ({
   competitionName: "",
@@ -57,13 +64,6 @@ const tabs: [MessageTab, string][] = [
   ["invitations", "收到的组队邀请"],
   ["sentapps", "发出的加入申请"],
   ["sentinvites", "发出的组队邀请"],
-];
-const icons = [
-  "M3 10 12 3l9 7v10H14v-7H9v7H3Z",
-  "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-  "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87",
-  "M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5Z",
-  "M20 21v-2a7 7 0 0 0-14 0v2M13 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
 ];
 function navigate(path: string) {
   window.location.hash = path;
@@ -237,6 +237,12 @@ export default function TeamUp() {
       ) : (
         t.members.map((m) => (
           <div className="member" key={m.userId}>
+            <MemberAvatar
+              profile={person(m.userId)?.profile}
+              role={m.role}
+              captain={m.userId === t.captainId}
+              small
+            />
             <a href={`#/talent/${m.userId}`}>
               {person(m.userId)?.profile.name || "成员"} ·{" "}
               {person(m.userId)?.profile.school}
@@ -444,27 +450,73 @@ export default function TeamUp() {
   else if (path === "/")
     content = (
       <>
+        <section className="home-editorial">
+          <span className="eyebrow">A PLACE TO BEGIN / TEAMUP</span>
+          <span className="editorial-seal">
+            <Icon name="leaf" size={24} />
+          </span>
+          <h1>
+            找到同频的队友，
+            <br />
+            <em>一起，让想法发生。</em>
+          </h1>
+          <p>大学生竞赛双向组队 · 让每一份能力被看见</p>
+        </section>
         <section className="hero">
-          <div>
-            <div className="actions">
-              <a className="button primary" href="#/create">
-                我要组队
-              </a>
-              <a className="button secondary" href="#/teams">
-                我要加入
-              </a>
-            </div>
+          <div className="actions">
+            <a
+              className="entry-card entry-create"
+              href="#/create"
+              aria-label="我要组队"
+            >
+              <span className="entry-number">01</span>
+              <span className="entry-icon">
+                <Icon name="plus" size={22} />
+              </span>
+              <div>
+                <strong>我要组队</strong>
+                <small>
+                  发布一个想法
+                  <br />
+                  找到团队缺少的能力
+                </small>
+              </div>
+              <Icon name="diagonal" className="entry-arrow" size={18} />
+            </a>
+            <a
+              className="entry-card entry-join"
+              href="#/teams"
+              aria-label="我要加入"
+            >
+              <span className="entry-number">02</span>
+              <span className="entry-icon">
+                <Icon name="people" size={22} />
+              </span>
+              <div>
+                <strong>我要加入</strong>
+                <small>
+                  带上你的擅长
+                  <br />
+                  找到值得投入的团队
+                </small>
+              </div>
+              <Icon name="diagonal" className="entry-arrow" size={18} />
+            </a>
           </div>
         </section>
-        <div className="section-heading">
-          <h2>正在招募的队伍</h2>
+        <div className="section-heading home-section-heading">
+          <div>
+            <span className="eyebrow">FIND YOUR PEOPLE</span>
+            <h2>正在招募的队伍</h2>
+          </div>
           <a className="text-link" href="#/teams">
             查看全部队伍
+            <Icon name="arrow" size={15} />
           </a>
         </div>
         <div className="grid three">
           {data.teams.map((t) => (
-            <TeamCard key={t.id} team={t} />
+            <TeamCard key={t.id} team={t} people={data.people} />
           ))}
         </div>
         <div className="bottom-note">
@@ -479,10 +531,26 @@ export default function TeamUp() {
           name="登录 / 注册"
           description={data.demo ? "演示账号密码：123456。" : undefined}
         />
+        <div className="auth-brand" aria-hidden="true">
+          <span className="auth-symbol">
+            <Icon name="people" size={34} />
+          </span>
+          <span>GOOD TO HAVE YOU HERE</span>
+        </div>
         <div className="card narrow">
           <div className="tabs">
-            <button onClick={() => setRegister(false)}>邮箱登录</button>
-            <button onClick={() => setRegister(true)}>注册账号</button>
+            <button
+              className={!register ? "active" : ""}
+              onClick={() => setRegister(false)}
+            >
+              邮箱登录
+            </button>
+            <button
+              className={register ? "active" : ""}
+              onClick={() => setRegister(true)}
+            >
+              注册账号
+            </button>
           </div>
           <form
             id="auth-form"
@@ -625,7 +693,10 @@ export default function TeamUp() {
           </div>
         ) : (
           <details className="filter-panel" open>
-            <summary>搜索与筛选</summary>
+            <summary>
+              <Icon name="filter" size={15} />
+              搜索与筛选
+            </summary>
             <form
               id="filter-form"
               className="filters"
@@ -680,6 +751,7 @@ export default function TeamUp() {
               <TeamCard
                 key={t.id}
                 team={t}
+                people={data.people}
                 match={ai ? data.matches[t.id] : undefined}
                 viewer={user?.profile}
                 need={need}
@@ -697,9 +769,20 @@ export default function TeamUp() {
       <Empty>队伍不存在</Empty>
     ) : (
       <>
-        <Title name={t.name} description={t.intro}>
-          <span className="status">{t.status}</span>
-        </Title>
+        <section className="team-detail-hero">
+          <span className="eyebrow">THE TEAM / SHARED AMBITION</span>
+          <div className="detail-category">
+            <Icon name="school" size={16} />
+            {t.competition.category}
+          </div>
+          <div className="row">
+            <h1>{t.name}</h1>
+            <span className="status" data-status={t.status}>
+              {t.status}
+            </span>
+          </div>
+          <p>{t.intro}</p>
+        </section>
         <div className="detail-layout">
           <div>
             <div className="card">
@@ -730,6 +813,10 @@ export default function TeamUp() {
                   {t.memberCount} / {t.target} 人
                 </small>
               </h2>
+              <div className="member-summary-strip">
+                <AvatarGroup team={t} people={data.people} />
+                <Icon name="people" size={19} />
+              </div>
               {memberList(t)}
             </div>
           </div>
@@ -756,14 +843,7 @@ export default function TeamUp() {
     ) : (
       <>
         <Title name="发起组队" />
-        <div className="stepper">
-          {steps.map((s, i) => (
-            <span className={i === step ? "active" : ""} key={s}>
-              <b>{i + 1}</b>
-              <small>{s}</small>
-            </span>
-          ))}
-        </div>
+        <StepProgress steps={steps} current={step} />
         <div className="card">
           <form
             id="create-form"
@@ -839,17 +919,14 @@ export default function TeamUp() {
               </>
             ) : step === 3 ? (
               <>
-                <div className="ai-banner">
-                  <span className="eyebrow">
-                    AI 需求解析{draft.analysis?.demo ? " · 模拟结果" : ""}
-                  </span>
+                <AIInsight title="AI 需求解析" demo={draft.analysis?.demo}>
                   <h3>已有能力</h3>
                   <p>
                     {draft.analysis?.existing.join("、") || "尚无已填写的技能"}
                   </p>
                   <h3>建议补充的角色</h3>
                   <p>{draft.analysis?.gaps.join("、")}</p>
-                </div>
+                </AIInsight>
                 {draft.positions.map((p) => (
                   <PositionCard key={p.id} position={p} />
                 ))}
@@ -941,17 +1018,29 @@ export default function TeamUp() {
           <Empty>{joined ? "你还没有加入队伍" : "你还没有创建队伍"}</Empty>
         )}
         {team && (
-          <div className="card">
-            <div className="row">
-              <h2>{team.name}</h2>
-              <a className="text-link" href={`#/teams/${team.id}`}>
-                查看队伍
-              </a>
+          <div className="card workspace-card">
+            <div className="workspace-summary">
+              <span className="eyebrow">YOUR TEAM / IN PROGRESS</span>
+              <div className="row">
+                <h2>{team.name}</h2>
+                <a className="text-link" href={`#/teams/${team.id}`}>
+                  查看队伍
+                </a>
+              </div>
+              <div className="row">
+                <AvatarGroup team={team} people={data.people} />
+                <span className="team-goal">
+                  <Icon name="flag" size={13} />
+                  {team.goal}
+                </span>
+              </div>
             </div>
-            <h3>
-              团队成员 · {team.memberCount}/{team.target}
-            </h3>
-            {memberList(team)}
+            <section className="workspace-members">
+              <h3>
+                团队成员 · {team.memberCount}/{team.target}
+              </h3>
+              {memberList(team)}
+            </section>
             {team.captainId === user.id ? (
               <>
                 <div className="tabs">
@@ -967,8 +1056,7 @@ export default function TeamUp() {
                 </div>
                 {manageAI ? (
                   <>
-                    <div className="ai-banner">
-                      <h3>团队能力诊断{data.demo ? " · 模拟结果" : ""}</h3>
+                    <AIInsight title="团队能力诊断" demo={data.demo}>
                       <p>
                         已有能力：
                         {team.members
@@ -994,7 +1082,7 @@ export default function TeamUp() {
                       >
                         重新匹配
                       </button>
-                    </div>
+                    </AIInsight>
                     <div className="grid two">
                       {Object.entries(data.matches)
                         .sort((a, b) => b[1].score - a[1].score)
@@ -1002,37 +1090,12 @@ export default function TeamUp() {
                           const p = person(id);
                           return (
                             p && (
-                              <article className="card" key={id}>
-                                <div className="person">
-                                  <span className="avatar">
-                                    {p.profile.name[0]}
-                                  </span>
-                                  <div>
-                                    <h3>{p.profile.name}</h3>
-                                    <p className="muted">
-                                      {p.profile.school} · {p.profile.grade}
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="tags">
-                                  {p.profile.skills.map((s) => (
-                                    <span key={s.name} className="tag">
-                                      {s.name} · {s.level}
-                                    </span>
-                                  ))}
-                                </div>
-                                <Score
-                                  match={m}
-                                  team={team}
-                                  profile={p.profile}
-                                />
-                                <a
-                                  className="button secondary"
-                                  href={`#/talent/${id}`}
-                                >
-                                  查看档案
-                                </a>
-                              </article>
+                              <TalentCard
+                                key={id}
+                                person={p}
+                                team={team}
+                                match={m}
+                              />
                             )
                           );
                         })}
@@ -1162,67 +1225,50 @@ export default function TeamUp() {
             const t = data.teams.find((t) => t.id === r.teamId),
               p = person(received ? r.fromId : r.toId);
             return (
-              <article className="card request-card" key={r.id}>
-                <div className="row">
-                  <h3>
-                    {p?.profile.name || "成员"} ·{" "}
-                    {type === "application" ? "加入申请" : "组队邀请"}
-                  </h3>
-                  <div className="request-badges">
-                    <span className="status">{r.status}</span>
-                  </div>
-                </div>
-                <p>
-                  <a className="text-link" href={`#/teams/${r.teamId}`}>
-                    {t?.name || "队伍不可用"}
-                  </a>{" "}
-                  ·{" "}
-                  {t?.positions.find((p) => p.id === r.positionId)?.role ||
-                    "岗位已调整"}
-                </p>
-                <p>{r.message}</p>
-                <p className="muted">
-                  {new Date(r.createdAt).toLocaleString("zh-CN")}
-                </p>
-                <div className="actions">
-                  <a
-                    className="button secondary"
-                    href={`#/talent/${p?.id || ""}`}
-                  >
-                    查看档案
-                  </a>
-                  {r.status === "待处理" &&
-                    (received ? (
-                      <>
-                        <button
-                          className="primary"
-                          onClick={() =>
-                            setConfirm({ request: r, status: "已接受" })
-                          }
-                        >
-                          {type === "application" ? "通过申请" : "接受邀请"}
-                        </button>
-                        <button
-                          className="secondary"
-                          onClick={() =>
-                            setConfirm({ request: r, status: "已拒绝" })
-                          }
-                        >
-                          {type === "application" ? "拒绝申请" : "拒绝邀请"}
-                        </button>
-                      </>
-                    ) : (
+              <MessageCard
+                key={r.id}
+                request={r}
+                person={p}
+                team={t}
+                type={type}
+              >
+                <a
+                  className="button secondary"
+                  href={`#/talent/${p?.id || ""}`}
+                >
+                  查看档案
+                </a>
+                {r.status === "待处理" &&
+                  (received ? (
+                    <>
+                      <button
+                        className="primary"
+                        onClick={() =>
+                          setConfirm({ request: r, status: "已接受" })
+                        }
+                      >
+                        {type === "application" ? "通过申请" : "接受邀请"}
+                      </button>
                       <button
                         className="secondary"
                         onClick={() =>
-                          setConfirm({ request: r, status: "已撤回" })
+                          setConfirm({ request: r, status: "已拒绝" })
                         }
                       >
-                        {type === "application" ? "撤回申请" : "撤回邀请"}
+                        {type === "application" ? "拒绝申请" : "拒绝邀请"}
                       </button>
-                    ))}
-                </div>
-              </article>
+                    </>
+                  ) : (
+                    <button
+                      className="secondary"
+                      onClick={() =>
+                        setConfirm({ request: r, status: "已撤回" })
+                      }
+                    >
+                      {type === "application" ? "撤回申请" : "撤回邀请"}
+                    </button>
+                  ))}
+              </MessageCard>
             );
           })
         ) : (
@@ -1240,13 +1286,6 @@ export default function TeamUp() {
       </>
     );
   } else content = <Empty>页面不存在</Empty>;
-  const nav = [
-    ["/", "首页"],
-    ["/teams", "队伍广场"],
-    ["/my-teams", "我的队伍"],
-    ["/messages", "消息中心"],
-    ["/profile", "个人档案"],
-  ];
   const subpage =
     path.startsWith("/teams/") ||
     path.startsWith("/talent/") ||
@@ -1332,32 +1371,7 @@ export default function TeamUp() {
             content
           )}
         </main>
-        <nav className="tabbar" aria-label="主导航">
-          {nav.map(([url, label], i) => (
-            <a
-              href={`#${url}`}
-              key={url}
-              className={
-                path === url || (url === "/teams" && path.startsWith("/teams/"))
-                  ? "active"
-                  : ""
-              }
-              aria-current={path === url ? "page" : undefined}
-            >
-              <span className="nav-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={icons[i]} />
-                </svg>
-                {url === "/messages" && unread > 0 && (
-                  <b className="badge" title={`${unread} 条未读消息`}>
-                    {unread > 99 ? "99+" : unread}
-                  </b>
-                )}
-              </span>
-              <span>{label}</span>
-            </a>
-          ))}
-        </nav>
+        <BottomNavigation path={path} unread={unread} />
       </div>
       <div id="modal">
         {(request || confirm) && (
