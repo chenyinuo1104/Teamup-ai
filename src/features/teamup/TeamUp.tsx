@@ -81,6 +81,7 @@ export default function TeamUp() {
     [ai, setAi] = useState(false),
     [need, setNeed] = useState(""),
     [filters, setFilters] = useState<Record<string, string>>({}),
+    [filterApplied, setFilterApplied] = useState(false),
     [joined, setJoined] = useState(false),
     [manageId, setManageId] = useState(""),
     [manageAI, setManageAI] = useState(false),
@@ -450,18 +451,6 @@ export default function TeamUp() {
   else if (path === "/")
     content = (
       <>
-        <section className="home-editorial">
-          <span className="eyebrow">A PLACE TO BEGIN / TEAMUP</span>
-          <span className="editorial-seal">
-            <Icon name="leaf" size={24} />
-          </span>
-          <h1>
-            找到同频的队友，
-            <br />
-            <em>一起，让想法发生。</em>
-          </h1>
-          <p>大学生竞赛双向组队 · 让每一份能力被看见</p>
-        </section>
         <section className="hero">
           <div className="actions">
             <a
@@ -469,17 +458,11 @@ export default function TeamUp() {
               href="#/create"
               aria-label="我要组队"
             >
-              <span className="entry-number">01</span>
               <span className="entry-icon">
                 <Icon name="plus" size={22} />
               </span>
               <div>
                 <strong>我要组队</strong>
-                <small>
-                  发布一个想法
-                  <br />
-                  找到团队缺少的能力
-                </small>
               </div>
               <Icon name="diagonal" className="entry-arrow" size={18} />
             </a>
@@ -488,17 +471,11 @@ export default function TeamUp() {
               href="#/teams"
               aria-label="我要加入"
             >
-              <span className="entry-number">02</span>
               <span className="entry-icon">
                 <Icon name="people" size={22} />
               </span>
               <div>
                 <strong>我要加入</strong>
-                <small>
-                  带上你的擅长
-                  <br />
-                  找到值得投入的团队
-                </small>
               </div>
               <Icon name="diagonal" className="entry-arrow" size={18} />
             </a>
@@ -506,7 +483,6 @@ export default function TeamUp() {
         </section>
         <div className="section-heading home-section-heading">
           <div>
-            <span className="eyebrow">FIND YOUR PEOPLE</span>
             <h2>正在招募的队伍</h2>
           </div>
           <a className="text-link" href="#/teams">
@@ -535,7 +511,6 @@ export default function TeamUp() {
           <span className="auth-symbol">
             <Icon name="people" size={34} />
           </span>
-          <span>GOOD TO HAVE YOU HERE</span>
         </div>
         <div className="card narrow">
           <div className="tabs">
@@ -675,10 +650,11 @@ export default function TeamUp() {
             >
               <label>
                 补充参赛需求
-                <input
+                <textarea
                   name="need"
+                  rows={3}
                   defaultValue={need}
-                  placeholder="例如：想参加科技创新类比赛"
+                  placeholder="例如：想参加科技创新类比赛，担任前端开发，每周可投入 10 小时"
                 />
               </label>
               <button className="primary">重新匹配</button>
@@ -701,9 +677,12 @@ export default function TeamUp() {
               id="filter-form"
               className="filters"
               key={JSON.stringify(filters)}
-              onSubmit={onForm(async (f) =>
-                setFilters(Object.fromEntries(f) as Record<string, string>),
-              )}
+              onChange={() => setFilterApplied(false)}
+              onSubmit={onForm(async (f) => {
+                setFilters(Object.fromEntries(f) as Record<string, string>);
+                setFilterApplied(true);
+                setNotice("筛选已应用，队伍结果已更新");
+              })}
             >
               <input
                 name="q"
@@ -735,14 +714,31 @@ export default function TeamUp() {
                   value={filters[k]}
                 />
               ))}
-              <button className="secondary">筛选</button>
-              <button type="button" onClick={() => setFilters({})}>
+              <button
+                className={
+                  filterApplied ? "primary filter-applied" : "secondary"
+                }
+              >
+                {filterApplied && <Icon name="check" size={15} />}
+                {filterApplied ? "已筛选" : "筛选"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFilters({});
+                  setFilterApplied(false);
+                  setNotice("已清空筛选");
+                }}
+              >
                 清空筛选
               </button>
             </form>
           </details>
         )}
-        <p className="muted result-count">找到 {teams.length} 支队伍</p>
+        <p className="muted result-count" role="status" aria-live="polite">
+          {filterApplied && !ai ? "筛选已应用 · " : ""}找到 {teams.length}{" "}
+          支队伍
+        </p>
         {ai && !user ? (
           <LoginRequired />
         ) : teams.length ? (
@@ -770,7 +766,6 @@ export default function TeamUp() {
     ) : (
       <>
         <section className="team-detail-hero">
-          <span className="eyebrow">THE TEAM / SHARED AMBITION</span>
           <div className="detail-category">
             <Icon name="school" size={16} />
             {t.competition.category}
@@ -870,8 +865,8 @@ export default function TeamUp() {
               }
               if (step === 4) {
                 d.positions = positionsFrom(f, d.positions);
-                const t = await command("publish", { draft: d });
-                setManageId(t.id);
+                await command("publish", { draft: d });
+                setManageId("");
                 setManageAI(false);
                 setJoined(false);
                 setDraft(fresh(user.id));
@@ -937,10 +932,6 @@ export default function TeamUp() {
                   {draft.name} · {draft.competitionName}
                 </h3>
                 <p>{draft.intro}</p>
-                <p className="muted">
-                  核对招募岗位后发布。无需招募的岗位填
-                  0；招募人数合计不能超过队伍剩余名额。
-                </p>
                 <PositionEditor positions={draft.positions} />
               </>
             )}
@@ -1005,12 +996,17 @@ export default function TeamUp() {
               <button
                 key={t.id}
                 className={t.id === manageId ? "primary" : "secondary"}
+                aria-expanded={t.id === manageId}
+                aria-controls={
+                  t.id === manageId ? "workspace-panel" : undefined
+                }
                 onClick={() => {
-                  setManageId(t.id);
+                  setManageId(t.id === manageId ? "" : t.id);
                   setManageAI(false);
                 }}
               >
-                {t.name}
+                <span>{t.name}</span>
+                <Icon name="chevron" size={17} />
               </button>
             ))}
           </div>
@@ -1018,9 +1014,8 @@ export default function TeamUp() {
           <Empty>{joined ? "你还没有加入队伍" : "你还没有创建队伍"}</Empty>
         )}
         {team && (
-          <div className="card workspace-card">
+          <div className="card workspace-card" id="workspace-panel">
             <div className="workspace-summary">
-              <span className="eyebrow">YOUR TEAM / IN PROGRESS</span>
               <div className="row">
                 <h2>{team.name}</h2>
                 <a className="text-link" href={`#/teams/${team.id}`}>

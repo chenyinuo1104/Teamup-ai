@@ -40,6 +40,47 @@ for (const [route, text] of [
     route + " overflow",
   );
 }
+// Regression checks for the reviewed interaction defects.
+await go("/my-teams", "我的队伍");
+const teamToggle = page.locator(".team-selector button").first();
+await teamToggle.click();
+await page.locator("#workspace-panel").waitFor({ state: "visible" });
+assert.equal(await teamToggle.getAttribute("aria-expanded"), "true");
+await teamToggle.click();
+await page.locator("#workspace-panel").waitFor({ state: "detached" });
+assert.equal(await teamToggle.getAttribute("aria-expanded"), "false");
+await teamToggle.click();
+await page.locator("#workspace-panel").waitFor({ state: "visible" });
+await go("/teams", "队伍广场");
+await page.getByRole("textbox", { name: "搜索队伍", exact: true }).fill("青禾");
+await page.getByRole("button", { name: "筛选", exact: true }).click();
+await page.getByRole("button", { name: "已筛选", exact: true }).waitFor();
+assert.match(
+  await page.locator(".result-count").innerText(),
+  /筛选已应用.*找到 1 支队伍/,
+);
+await page.getByRole("button", { name: "清空筛选", exact: true }).click();
+await page.getByRole("button", { name: "筛选", exact: true }).waitFor();
+await page.getByRole("button", { name: "AI 为我推荐", exact: true }).click();
+const needInput = page.getByRole("textbox", {
+  name: "补充参赛需求",
+  exact: true,
+});
+await needInput.fill("想参加数据科学类比赛，每周投入 8 小时");
+const inputBox = await needInput.boundingBox();
+assert.ok(
+  inputBox.width >= 240 && inputBox.height >= 90,
+  "need input must remain usable on mobile",
+);
+await page.getByRole("button", { name: "重新匹配", exact: true }).click();
+await page
+  .getByText("已识别需求：数据科学、每周 8 小时", { exact: true })
+  .waitFor();
+assert.match(await page.locator(".result-count").innerText(), /找到 1 支队伍/);
+await page.getByRole("button", { name: "全部队伍", exact: true }).click();
+console.log(
+  "PASS review regressions: team accordion, filter feedback, usable AI need input and rematch",
+);
 await go("/profile", "个人能力档案");
 await page.getByRole("button", { name: "编辑档案", exact: true }).click();
 await page.getByLabel("昵称", { exact: true }).fill("林予安验收");
@@ -62,6 +103,17 @@ await page.getByRole("button", { name: "解析招募需求", exact: true }).clic
 await page.getByRole("heading", { name: "已有能力", exact: true }).waitFor();
 await page.getByRole("button", { name: "下一步", exact: true }).click();
 await page.getByRole("button", { name: "发布队伍", exact: true }).click();
+const publishedTeam = page.getByRole("button", {
+  name: "迁移验收小队",
+  exact: true,
+});
+await publishedTeam.waitFor();
+assert.equal(
+  await publishedTeam.getAttribute("aria-expanded"),
+  "false",
+  "newly published team details start collapsed",
+);
+await publishedTeam.click();
 try {
   await page
     .getByRole("heading", { name: "迁移验收小队", exact: true })

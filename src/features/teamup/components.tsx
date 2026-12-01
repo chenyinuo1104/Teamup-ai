@@ -14,6 +14,7 @@ export const categories = ["科技创新", "商业创业", "设计创意", "数�
 export const roles = ["前端开发", "算法开发", "产品设计", "商业策划"];
 export const goals = ["冲击国奖", "积累经验", "作品落地"];
 const glyphs: Record<string, string> = {
+  chevron: "m6 9 6 6 6-6",
   arrow: "M5 12h14m-6-6 6 6-6 6",
   diagonal: "M6 18 18 6M6 6h12v12",
   plus: "M12 5v14M5 12h14",
@@ -122,14 +123,6 @@ export function Select({
     </label>
   );
 }
-const pageLabels: Record<string, [string, string]> = {
-  队伍广场: ["DISCOVER", "让合适的人，遇见同一个方向。"],
-  我的队伍: ["TEAM SPACE", "从一个想法，到一群人的作品。"],
-  个人能力档案: ["YOUR POTENTIAL", "每一种能力，都有适合它的位置。"],
-  发起组队: ["START SOMETHING", "把你的想法，变成一份组队邀请。"],
-  消息中心: ["CONNECTIONS", "每一次回应，都是合作的开始。"],
-  "登录 / 注册": ["WELCOME TO TEAMUP", "认识同频的人，一起做点有意思的事。"],
-};
 export function Title({
   name,
   description,
@@ -142,13 +135,8 @@ export function Title({
   return (
     <div className="page-title">
       <div className="title-copy">
-        <span className="eyebrow">
-          {pageLabels[name]?.[0] || "TEAMUP / COLLABORATION"}
-        </span>
         <h1>{name}</h1>
-        {(description || pageLabels[name]?.[1]) && (
-          <p className="muted">{description || pageLabels[name]?.[1]}</p>
-        )}
+        {description && <p className="muted">{description}</p>}
       </div>
       {children && <div className="title-action">{children}</div>}
     </div>
@@ -322,7 +310,6 @@ export function AIInsight({
           <Icon name="spark" />
         </span>
         <div>
-          <span className="eyebrow">TEAMUP INTELLIGENCE</span>
           <h3>{title}</h3>
         </div>
         {demo && <span className="demo-label">模拟结果</span>}
@@ -358,7 +345,6 @@ export function MatchScore({ match: m }: { match: Match }) {
           </strong>
         </div>
         <div>
-          <span className="eyebrow">MATCH QUALITY</span>
           <h4>综合匹配度</h4>
           <p>{m.role}</p>
         </div>
@@ -601,7 +587,6 @@ export function ProfileView({
     <>
       <div className="profile-head">
         <div className="profile-topline">
-          <span className="eyebrow">THE PERSON BEHIND THE IDEAS</span>
           <Icon name="school" />
         </div>
         <div className="profile-identity">
@@ -629,7 +614,6 @@ export function ProfileView({
         <section className="profile-section">
           <div className="section-heading">
             <div>
-              <span className="eyebrow">WHAT I BRING</span>
               <h3>能力与工具</h3>
             </div>
             <Icon name="code" />
@@ -692,7 +676,6 @@ export function ProfileView({
           <section className="profile-section preferences-section">
             <div className="section-heading">
               <div>
-                <span className="eyebrow">MY NEXT CHAPTER</span>
                 <h3>参赛意向</h3>
               </div>
               <Icon name="flag" />

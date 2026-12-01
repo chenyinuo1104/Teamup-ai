@@ -912,27 +912,29 @@ main > * {
 .ai-banner > .eyebrow {
   margin-bottom: 12px;
 }
+/* Keep request input and action on separate rows even at narrow widths. */
 .inline {
-  display: flex;
-  gap: 10px;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   margin-top: 16px;
 }
 .inline label {
-  flex: 1;
-  margin: 0 !important;
-  font-size: 10px !important;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  font-size: 13px;
 }
-.inline input {
-  margin-top: 0;
-  font-size: 12px;
-  background: #f3f7ee;
-  min-height: 43px;
+.inline textarea {
+  width: 100%;
+  min-height: 104px;
+  background: var(--surface);
+  font-size: 14px;
 }
 .inline button {
-  padding: 11px;
-  font-size: 11px;
-  white-space: nowrap;
+  width: 100%;
+  margin-top: 0;
 }
 .intent-summary {
   margin-top: 11px;
@@ -2497,4 +2499,33 @@ main[data-page="messages"] > .tabs {
 }
 .auth-symbol svg {
   transform: rotate(5deg);
+}
+
+/* Compact entries after removing editorial copy. */
+.hero .entry-card {
+  min-height: 116px;
+}
+.entry-card > div {
+  margin-top: auto;
+}
+.team-selector > button {
+  justify-content: space-between;
+  gap: 18px;
+}
+.team-selector > button > span {
+  overflow-wrap: anywhere;
+}
+.team-selector > button > svg {
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+.team-selector > button[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+.filter-applied {
+  transition: background-color 0.15s ease;
+}
+#filter-form > button:active {
+  transform: translateY(1px);
+  filter: brightness(0.91);
 }
