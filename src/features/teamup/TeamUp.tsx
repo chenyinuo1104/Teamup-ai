@@ -1276,8 +1276,8 @@ export default function TeamUp() {
               </svg>
             </button>
           )}
-          <a className="logo" href="#/">
-            <span>搭</span>搭子
+          <a className="logo" href="#/" aria-label="teamup">
+            <span aria-hidden="true">t</span>teamup
           </a>
           <div className="header-account">
             {user ? (

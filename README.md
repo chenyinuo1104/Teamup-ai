@@ -1,4 +1,4 @@
-# TeamUp AI
+# teamup
 
 大学生竞赛双向智能组队平台的基础开发环境。当前版本包含 Next.js App Router、TypeScript、Tailwind CSS、ESLint 和健康检查 API。
 

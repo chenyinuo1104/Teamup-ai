@@ -28,5 +28,6 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
-  }
+  },
+  "description": "teamup，大学生竞赛双向智能组队平台。"
 }

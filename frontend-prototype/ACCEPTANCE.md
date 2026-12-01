@@ -1,4 +1,4 @@
-# 原型验收记录
+# teamup｜原型验收记录
 
 验收日期：2026-11-27。使用 Chrome 无头浏览器运行 tests/browser.mjs，并运行 npm test 与生产构建。
 
