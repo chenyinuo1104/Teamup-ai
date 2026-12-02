@@ -149,6 +149,39 @@ export function Title({
     </div>
   );
 }
+export function Disclosure({
+  title,
+  meta,
+  icon = "book",
+  children,
+  open = false,
+}: {
+  title: string;
+  meta?: string;
+  icon?: string;
+  children: ReactNode;
+  open?: boolean;
+}) {
+  return (
+    <details className="info-disclosure" open={open || undefined}>
+      <summary>
+        <span className="disclosure-icon">
+          <Icon name={icon} size={18} />
+        </span>
+        <span className="disclosure-title">
+          {title}
+          {meta && <small>{meta}</small>}
+        </span>
+        <span className="disclosure-toggle">
+          <span className="when-closed">展开</span>
+          <span className="when-open">收起</span>
+          <Icon name="chevron" size={16} />
+        </span>
+      </summary>
+      <div className="disclosure-body">{children}</div>
+    </details>
+  );
+}
 export function Empty({ children = "暂无相关内容" }: { children?: ReactNode }) {
   return (
     <div className="empty">
@@ -360,17 +393,19 @@ export function MatchScore({ match: m }: { match: Match }) {
         </div>
         <Icon name="spark" size={23} />
       </div>
-      <div className="dimensions">
-        {Object.entries(m.dimensions).map(([k, v]) => (
-          <label key={k}>
-            <span>
-              {k}
-              <b>{v}%</b>
-            </span>
-            <progress max="100" value={v} />
-          </label>
-        ))}
-      </div>
+      <Disclosure title="匹配维度" icon="spark">
+        <div className="dimensions">
+          {Object.entries(m.dimensions).map(([k, v]) => (
+            <label key={k}>
+              <span>
+                {k}
+                <b>{v}%</b>
+              </span>
+              <progress max="100" value={v} />
+            </label>
+          ))}
+        </div>
+      </Disclosure>
     </div>
   );
 }
@@ -516,33 +551,51 @@ export function TeamCard({
         <a href={`#/teams/${t.id}`}>{t.name}</a>
       </h3>
       <p className="description">{t.intro}</p>
-      <section className="team-recruiting">
-        <div className="recruiting-heading">
-          <h4>招募岗位</h4>
-          <span>{vacancies.length} 个岗位</span>
-        </div>
-        <div className="recruitment-grid">
-          {vacancies.map((p) => (
-            <RecruitmentTile key={p.id} position={p} />
-          ))}
-        </div>
-      </section>
-      <section className="team-existing">
-        <h4>已有角色</h4>
-        <div className="tags">
-          {t.roleSummary.map((r) => (
-            <span key={r} className="role-chip">
-              {r}
-            </span>
-          ))}
-        </div>
-      </section>
-      <div className="team-card-meta">
-        <span className="team-goal">
-          <Icon name="flag" size={14} />
-          {t.goal}
-        </span>
+      <div className="vacancy-chips" aria-label="招募岗位摘要">
+        {vacancies.map((p) => (
+          <span key={p.id} data-tone={roleTone(p.role)}>
+            <Icon
+              name={p.role.includes("开发") ? "code" : "briefcase"}
+              size={15}
+            />
+            {p.role}
+            <b>×{p.count}</b>
+          </span>
+        ))}
       </div>
+      <Disclosure
+        title="招募详情"
+        meta={`${vacancies.length} 个岗位 · ${vacancies.reduce((n, p) => n + p.count, 0)} 个空缺`}
+        icon="people"
+      >
+        <section className="team-recruiting">
+          <div className="recruiting-heading">
+            <h4>招募岗位</h4>
+            <span>{vacancies.length} 个岗位</span>
+          </div>
+          <div className="recruitment-grid">
+            {vacancies.map((p) => (
+              <RecruitmentTile key={p.id} position={p} />
+            ))}
+          </div>
+        </section>
+        <section className="team-existing">
+          <h4>已有角色</h4>
+          <div className="tags">
+            {t.roleSummary.map((r) => (
+              <span key={r} className="role-chip">
+                {r}
+              </span>
+            ))}
+          </div>
+        </section>
+        <div className="team-card-meta">
+          <span className="team-goal">
+            <Icon name="flag" size={14} />
+            {t.goal}
+          </span>
+        </div>
+      </Disclosure>
       {match && <Score match={match} team={t} profile={viewer} need={need} />}
       <footer>
         <div className="team-roster">
@@ -591,11 +644,26 @@ export function TalentCard({
       </div>
       <div className="tags">
         {p.profile.skills.length ? (
-          p.profile.skills.map((s) => <SkillTag key={s.name} skill={s} />)
+          p.profile.skills
+            .slice(0, 3)
+            .map((s) => <SkillTag key={s.name} skill={s} />)
         ) : (
           <span className="muted">暂未填写技能</span>
         )}
       </div>
+      {p.profile.skills.length > 3 && (
+        <Disclosure
+          title="更多技能"
+          meta={`另有 ${p.profile.skills.length - 3} 项`}
+          icon="code"
+        >
+          <div className="tags">
+            {p.profile.skills.slice(3).map((s) => (
+              <SkillTag key={s.name} skill={s} />
+            ))}
+          </div>
+        </Disclosure>
+      )}
       {match && <Score match={match} team={team} profile={p.profile} />}
       <a className="button secondary full" href={`#/talent/${p.id}`}>
         查看档案
@@ -665,70 +733,82 @@ export function ProfileView({
             ))}
           </div>
           <p className="tools-line">擅长工具：{p.tools}</p>
-          <div className="experience-item">
-            <Icon name="book" />
-            <div>
-              <h3>参赛经历</h3>
-              <p>{p.experience || "未填写"}</p>
+          <Disclosure
+            title="经历与作品"
+            meta="参赛经历 · 获奖 · 作品集"
+            icon="award"
+          >
+            <div className="experience-item">
+              <Icon name="book" />
+              <div>
+                <h3>参赛经历</h3>
+                <p>{p.experience || "未填写"}</p>
+              </div>
             </div>
-          </div>
-          <div className="experience-item">
-            <Icon name="award" />
-            <div>
-              <h3>获奖经历</h3>
-              <p>{p.awards || "未填写"}</p>
+            <div className="experience-item">
+              <Icon name="award" />
+              <div>
+                <h3>获奖经历</h3>
+                <p>{p.awards || "未填写"}</p>
+              </div>
             </div>
-          </div>
-          <div className="experience-item">
-            <Icon name="link" />
-            <div>
-              <h3>作品集</h3>
-              {/^https?:\/\//.test(p.portfolio) ? (
-                <a
-                  className="text-link"
-                  href={p.portfolio}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  查看作品集
-                  <Icon name="diagonal" size={14} />
-                </a>
-              ) : (
-                "未填写"
-              )}
+            <div className="experience-item">
+              <Icon name="link" />
+              <div>
+                <h3>作品集</h3>
+                {/^https?:\/\//.test(p.portfolio) ? (
+                  <a
+                    className="text-link"
+                    href={p.portfolio}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    查看作品集
+                    <Icon name="diagonal" size={14} />
+                  </a>
+                ) : (
+                  "未填写"
+                )}
+              </div>
             </div>
-          </div>
+          </Disclosure>
         </section>
         {prefs && (
           <section className="profile-section preferences-section">
-            <div className="section-heading">
-              <div>
-                <h3>参赛意向</h3>
+            <Disclosure
+              title="私密参赛意向"
+              meta={`${prefs.role} · 每周 ${prefs.hours} 小时`}
+              icon="shield"
+            >
+              <div className="section-heading">
+                <div>
+                  <h3>参赛意向</h3>
+                </div>
+                <Icon name="flag" />
               </div>
-              <Icon name="flag" />
-            </div>
-            <p>感兴趣的比赛：{prefs.interests}</p>
-            <div className="preference-grid">
-              <span>
-                比赛类别<b>{prefs.category}</b>
-              </span>
-              <span>
-                意向角色<b>{prefs.role}</b>
-              </span>
-              <span>
-                每周投入<b>{prefs.hours} 小时</b>
-              </span>
-              <span>
-                参赛目标<b>{prefs.goal}</b>
-              </span>
-            </div>
-            <p>
-              跨校组队：{prefs.cross ? "接受" : "不接受"} · 协作方式：
-              {prefs.collaborationModes?.length
-                ? prefs.collaborationModes.join("、")
-                : "未设置"}
-            </p>
-            <p>接收邀请：{prefs.invitations ? "愿意" : "暂不接收"}</p>
+              <p>感兴趣的比赛：{prefs.interests}</p>
+              <div className="preference-grid">
+                <span>
+                  比赛类别<b>{prefs.category}</b>
+                </span>
+                <span>
+                  意向角色<b>{prefs.role}</b>
+                </span>
+                <span>
+                  每周投入<b>{prefs.hours} 小时</b>
+                </span>
+                <span>
+                  参赛目标<b>{prefs.goal}</b>
+                </span>
+              </div>
+              <p>
+                跨校组队：{prefs.cross ? "接受" : "不接受"} · 协作方式：
+                {prefs.collaborationModes?.length
+                  ? prefs.collaborationModes.join("、")
+                  : "未设置"}
+              </p>
+              <p>接收邀请：{prefs.invitations ? "愿意" : "暂不接收"}</p>
+            </Disclosure>
           </section>
         )}
       </div>
@@ -804,7 +884,17 @@ export function MessageCard({
             "岗位已调整"}
         </span>
       </div>
-      <p className="message-quote">{r.message}</p>
+      <Disclosure
+        title={type === "application" ? "申请附言" : "邀请说明"}
+        meta={
+          r.message
+            ? r.message.slice(0, 24) + (r.message.length > 24 ? "…" : "")
+            : "未填写附言"
+        }
+        icon="message"
+      >
+        <p className="message-quote">{r.message || "未填写附言"}</p>
+      </Disclosure>
       <div className="actions">{children}</div>
     </article>
   );

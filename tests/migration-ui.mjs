@@ -40,6 +40,25 @@ for (const [route, text] of [
     route + " overflow",
   );
 }
+// Summary/detail disclosure must retain content and remain keyboard operable.
+await go("/", "正在招募的队伍");
+const compactCard = page.locator(".team-card").first();
+const disclosure = compactCard.locator(".info-disclosure").first();
+assert.equal(await disclosure.getAttribute("open"), null);
+assert.equal(await compactCard.locator(".recruitment-grid").isVisible(), false);
+assert.ok(await compactCard.locator(".vacancy-chips").isVisible());
+await disclosure.locator("summary").focus();
+await page.keyboard.press("Enter");
+assert.equal(await compactCard.locator(".recruitment-grid").isVisible(), true);
+await page.keyboard.press("Enter");
+assert.equal(await compactCard.locator(".recruitment-grid").isVisible(), false);
+assert.equal(
+  await compactCard.evaluate((e) => getComputedStyle(e).backgroundColor),
+  "rgb(255, 255, 255)",
+);
+console.log(
+  "PASS compact cards: white background, retained details, keyboard expand/collapse",
+);
 // Regression checks for the reviewed interaction defects.
 await go("/my-teams", "我的队伍");
 const teamToggle = page.locator(".team-selector button").first();

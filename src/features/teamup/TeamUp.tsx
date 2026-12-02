@@ -61,6 +61,7 @@ import {
   StepProgress,
   MessageCard,
   BottomNavigation,
+  Disclosure,
 } from "./components";
 const fresh = (id = ""): Draft => ({
   competitionName: "",
@@ -973,23 +974,29 @@ export default function TeamUp() {
             <div className="card">
               <h2>项目与比赛</h2>
               <p>{t.competition.name}</p>
-              <p>{t.idea}</p>
-              <div className="facts">
-                <div>
-                  比赛类别<b>{t.competition.category}</b>
+              <Disclosure
+                title="项目细节与协作"
+                meta={`${t.goal} · 每周 ${t.hours} 小时`}
+                icon="flag"
+              >
+                <p>{t.idea}</p>
+                <div className="facts">
+                  <div>
+                    比赛类别<b>{t.competition.category}</b>
+                  </div>
+                  <div>
+                    参赛目标<b>{t.goal}</b>
+                  </div>
+                  <div>
+                    每周投入时间<b>{t.hours} 小时</b>
+                  </div>
+                  <div>
+                    招募截止日期<b>{t.deadline}</b>
+                  </div>
                 </div>
-                <div>
-                  参赛目标<b>{t.goal}</b>
-                </div>
-                <div>
-                  每周投入时间<b>{t.hours} 小时</b>
-                </div>
-                <div>
-                  招募截止日期<b>{t.deadline}</b>
-                </div>
-              </div>
-              <h3>协作方式</h3>
-              <p>{t.collaboration}</p>
+                <h3>协作方式</h3>
+                <p>{t.collaboration}</p>
+              </Disclosure>
             </div>
             <div className="card">
               <h2>
@@ -1002,7 +1009,13 @@ export default function TeamUp() {
                 <AvatarGroup team={t} people={data.people} />
                 <Icon name="people" size={19} />
               </div>
-              {memberList(t)}
+              <Disclosure
+                title="查看成员名单"
+                meta={`${t.memberCount} 位成员`}
+                icon="people"
+              >
+                {memberList(t)}
+              </Disclosure>
             </div>
           </div>
           <aside className="card">
@@ -1161,7 +1174,8 @@ export default function TeamUp() {
                   </p>
                 )}
                 <p className="muted">
-                  以上岗位和人数为 AI 建议，可在下一步手动调整；发布前仍需你确认。
+                  以上岗位和人数为 AI
+                  建议，可在下一步手动调整；发布前仍需你确认。
                 </p>
               </>
             ) : (

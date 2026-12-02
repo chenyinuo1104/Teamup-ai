@@ -1632,3 +1632,174 @@ main[data-page="talent"] > .page-title + p.muted {
 main[data-page="talent"]:has(> .page-title + p.muted) .profile-head {
   margin-top: 0;
 }
+
+/* Compact social discovery: summary first, detail on demand. */
+main[data-page="home"] > .hero {
+  margin-top: -24px;
+  padding-top: 40px;
+}
+#app .team-card,
+#app .team-card:nth-child(n) {
+  background: #fff;
+  background-image: none;
+}
+.team-card {
+  padding: 20px;
+}
+.team-card > .description {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.vacancy-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+.vacancy-chips > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: #eaf6f0;
+  color: #236b50;
+}
+.vacancy-chips > [data-tone="blue"] {
+  background: #eaf2fc;
+  color: #2e6289;
+}
+.vacancy-chips > [data-tone="violet"] {
+  background: #f1edfa;
+  color: #725599;
+}
+.vacancy-chips > [data-tone="orange"] {
+  background: #fff2e6;
+  color: #966034;
+}
+.vacancy-chips b {
+  font-size: 15px;
+}
+.info-disclosure {
+  border: 1px solid #e5ece8;
+  border-radius: 14px;
+  margin: 12px 0;
+  background: #fff;
+  overflow: hidden;
+}
+.info-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  cursor: pointer;
+  list-style: none;
+  min-height: 56px;
+}
+.info-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #eaf6f0;
+  color: #07834d;
+  flex-shrink: 0;
+}
+.disclosure-title {
+  flex: 1;
+  min-width: 0;
+  color: #223e34;
+  font-size: 14px;
+  font-weight: 650;
+}
+.disclosure-title small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #687a72;
+  margin-top: 4px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.disclosure-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #517665;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.when-open {
+  display: none;
+}
+.info-disclosure[open] > summary {
+  background: #f3f8f5;
+  border-bottom: 1px solid #e5ece8;
+}
+.info-disclosure[open] > summary .when-open {
+  display: inline;
+}
+.info-disclosure[open] > summary .when-closed {
+  display: none;
+}
+.info-disclosure[open] > summary .ui-icon:last-child {
+  transform: rotate(180deg);
+}
+.disclosure-body {
+  padding: 14px;
+}
+.disclosure-body > :first-child {
+  margin-top: 0;
+}
+.disclosure-body > :last-child {
+  margin-bottom: 0;
+}
+.team-card .team-recruiting {
+  margin-top: 0;
+}
+.team-card .team-existing {
+  margin: 16px 0;
+}
+.team-card .info-disclosure {
+  background: #fff;
+}
+.profile-section > .info-disclosure {
+  border: 0;
+  margin: 16px -6px 0;
+}
+.preferences-section > .info-disclosure {
+  margin: -8px;
+}
+.request-card .info-disclosure .disclosure-icon {
+  background: #eef2fc;
+  color: #617ba1;
+}
+.request-card .message-quote {
+  margin: 0;
+}
+.match .info-disclosure {
+  margin-bottom: 0;
+}
+.match .disclosure-icon {
+  background: #f0edfa;
+  color: #786098;
+}
+.match .dimensions {
+  padding: 0;
+  margin: 0;
+}
+.team-card footer {
+  margin-top: 16px;
+}
+.info-disclosure summary:focus-visible {
+  outline: 2px solid #07834d;
+  outline-offset: -3px;
+}
