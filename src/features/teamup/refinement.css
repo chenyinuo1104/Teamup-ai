@@ -1,17 +1,17 @@
 /* teamup: semantic components and readable hierarchy across all nine pages. */
 :root {
   --ink: #183237;
-  --green: #087d76;
+  --green: #07834d;
   --muted: #617075;
-  --paper: #f3f5f6;
+  --paper: #f2f6f4;
   --surface: #fff;
-  --mint: #dff3ee;
+  --mint: #e4f7ec;
   --line: #dce4e6;
   --accent: #eb6e35;
   --violet: #6756c9;
 }
 body:has(#app) {
-  background: #e6ecee;
+  background: #e7eeeb;
   font-size: 16px;
   line-height: 1.6;
 }
@@ -109,7 +109,7 @@ button,
   color: #123f42;
 }
 .brand-mark {
-  background: #087d76;
+  background: #07834d;
 }
 .app-header select {
   font-size: 13px;
@@ -125,8 +125,8 @@ button,
   box-shadow: none;
 }
 .entry-card.entry-create {
-  background: #087d76;
-  border-color: #087d76;
+  background: #07834d;
+  border-color: #07834d;
   color: white;
 }
 .entry-card.entry-join {
@@ -149,7 +149,7 @@ button,
 /* Compact team summaries; recruitment is the visual priority, not repeated prose. */
 .team-card {
   padding: 20px 18px 16px;
-  border-top: 4px solid #087d76;
+  border-top: 4px solid #07834d;
 }
 .team-card-top {
   justify-content: space-between;
@@ -160,7 +160,7 @@ button,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #e0f3ed;
+  background: #e5f7ec;
   color: #08685f;
   padding: 4px 9px;
   border-radius: 6px;
@@ -375,7 +375,7 @@ button,
   width: 100%;
   display: block;
   margin-top: 9px;
-  accent-color: #0b8a7b;
+  accent-color: #12a86b;
   border: 0;
   border-radius: 4px;
 }
@@ -440,10 +440,10 @@ button,
   color: #5a6d75;
 }
 .vacancy-track > span {
-  background: var(--slot-ink, #087d76);
+  background: var(--slot-ink, #07834d);
 }
 .team-detail-hero {
-  background: #075e5b;
+  background: #12985d;
   border-radius: 20px;
   padding: 24px 20px;
 }
@@ -499,7 +499,7 @@ button,
   min-height: 42px;
 }
 .tabs > .active {
-  background: #0b7770;
+  background: #07834d;
   color: #fff;
   box-shadow: none;
 }
@@ -692,18 +692,18 @@ button,
 }
 .talent-heading .round-link {
   background: #fff;
-  color: #087d76;
+  color: #07834d;
 }
 .talent-card > .full {
-  background: #087d76;
+  background: #07834d;
   color: #fff;
   border: 0;
   font-size: 14px;
 }
 /* Profile identity, ability matrix and private intent each have their own form. */
 .profile-head {
-  background: #075e5b;
-  border-color: #075e5b;
+  background: #12985d;
+  border-color: #12985d;
   padding: 22px;
 }
 .profile-topline {
@@ -744,7 +744,7 @@ button,
 }
 .profile-section .section-heading {
   margin: 0 0 16px;
-  color: #0a7a71;
+  color: #07834d;
 }
 .profile-section .section-heading h3 {
   font-size: 18px;
@@ -778,7 +778,7 @@ button,
 }
 .experience-item {
   font-size: 14px;
-  color: #087d76;
+  color: #07834d;
 }
 .experience-item h3 {
   font-size: 15px;
@@ -838,7 +838,7 @@ form > h2 {
   color: #173e47;
 }
 form > h2:before {
-  background: #087d76;
+  background: #07834d;
   width: 4px;
   height: 18px;
 }
@@ -873,7 +873,7 @@ form > .muted,
 }
 .step-summary b {
   font-size: 28px;
-  color: #087d76;
+  color: #07834d;
   font-family: inherit;
   font-weight: 750;
 }
@@ -888,19 +888,19 @@ form > .muted,
 }
 .stepper li.active b,
 .stepper li.complete b {
-  background: #087d76;
+  background: #07834d;
   color: white;
 }
 .stepper li.active small {
   font-weight: 750;
-  color: #075e5b;
+  color: #12985d;
 }
 #create-form > .actions {
   background: #fff;
 }
 .auth-symbol {
   background: #dff2ed;
-  color: #087d76;
+  color: #07834d;
 }
 .account {
   font-size: 13px;
@@ -911,7 +911,7 @@ form > .muted,
 }
 /* Workspace, requests and actions are visually separate from edit fields. */
 .workspace-summary {
-  background: #075e5b;
+  background: #12985d;
   padding: 22px;
   border-radius: 18px;
 }
@@ -944,7 +944,7 @@ form > .muted,
 }
 .workspace-card > .tabs > a {
   font-size: 13px;
-  color: #087d76;
+  color: #07834d;
 }
 .team-selector > button {
   background: #fff;
@@ -952,12 +952,12 @@ form > .muted,
   font-size: 15px;
 }
 .team-selector > .primary {
-  background: #087d76;
-  border-color: #087d76;
+  background: #07834d;
+  border-color: #07834d;
   color: white;
 }
 .request-card {
-  border-left: 4px solid #087d76;
+  border-left: 4px solid #07834d;
 }
 .request-card[data-state="待处理"] {
   border-left-color: #ed8a30;
@@ -1000,7 +1000,7 @@ form > .muted,
 }
 .request-card > .actions > a {
   font-size: 13px;
-  color: #087d76;
+  color: #07834d;
 }
 .request-card > .actions > button {
   font-size: 13px;
@@ -1102,7 +1102,7 @@ form > .muted,
   background: #e4ecef;
 }
 .workspace-card > .tabs > button.active {
-  background: #087d76;
+  background: #07834d;
   color: #fff;
 }
 .workspace-card > .tabs > button:not(.active) {
@@ -1138,9 +1138,497 @@ form > .muted,
 }
 .request-card > .actions > a.secondary {
   background: transparent;
-  color: #087d76;
+  color: #07834d;
   border: 0;
 }
 main[data-page="messages"] > .tabs {
   background: #e4ecef;
+}
+
+/* Reference-inspired finish: fresh green mastheads, lifted white surfaces, pill navigation. */
+:root {
+  --green: #07834d;
+  --mint: #e4f7ec;
+  --paper: #f2f6f4;
+}
+#app {
+  background: var(--paper);
+  border-color: #dce9e2;
+  grid-template-rows: 68px minmax(0, 1fr) 80px;
+}
+.app-header {
+  background: #12985d;
+  border: 0;
+  color: #fff;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+.app-header .logo {
+  color: white;
+  font-size: 23px;
+  letter-spacing: -0.8px;
+}
+.app-header .logo > span {
+  background: #ffffff25;
+  color: #fff;
+  border-radius: 12px;
+}
+.app-header .quiet {
+  background: #fff;
+  color: #176441;
+  border: 0;
+  border-radius: 18px;
+  padding: 6px 9px;
+  min-height: 30px;
+  font-size: 11px;
+}
+.app-header .header-account {
+  gap: 5px;
+}
+.app-header .header-account select {
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+}
+.app-header option {
+  color: #153d2c;
+  background: #fff;
+}
+.app-header .account-name {
+  color: #fff;
+}
+.app-header .back {
+  color: #fff;
+  background: #ffffff20;
+  border: 0;
+  border-radius: 50%;
+}
+.page-title {
+  background: linear-gradient(125deg, #12985d, #10a667);
+  padding: 15px 20px 32px;
+  margin: -24px -18px 22px;
+  border-radius: 0 0 28px 28px;
+  min-height: 100px;
+}
+.page-title h1 {
+  color: #fff;
+}
+.page-title > .title-copy > .muted {
+  color: #e6fff2;
+}
+.page-title .title-action > .button,
+.page-title .title-action > button {
+  color: #08683f;
+  background: #fff;
+  border-color: #fff;
+  border-radius: 24px;
+  box-shadow: 0 4px 12px #0c723419;
+}
+main[data-page="auth"] > .page-title {
+  margin-top: -24px;
+  margin-bottom: 22px;
+}
+main[data-page="home"] > .hero {
+  background: linear-gradient(125deg, #12985d, #10a667);
+  margin: -24px -18px 0;
+  padding: 16px 18px 30px;
+  border-radius: 0 0 30px 30px;
+}
+.hero .entry-card {
+  background: #fff;
+  border: 0;
+  box-shadow: 0 6px 20px #086b3120;
+  min-height: 124px;
+  border-radius: 20px;
+  color: #173f2d;
+}
+.hero .entry-card.entry-join {
+  background: #ecfff4;
+  color: #173f2d;
+}
+.entry-card.entry-create .entry-icon {
+  background: #e0f7e9;
+  color: #0d9b5d;
+}
+.entry-card.entry-join .entry-icon {
+  background: #ddf0ff;
+  color: #3783b4;
+}
+.entry-card .entry-arrow {
+  color: #2a895a;
+}
+.card {
+  border-color: #e6ede9;
+  box-shadow: 0 6px 20px #315d4410;
+  border-radius: 20px;
+}
+.team-card {
+  border-top: 0;
+  box-shadow: 0 6px 24px #2859400d;
+  padding-top: 20px;
+}
+.team-category {
+  background: #e7f8ee;
+  color: #137247;
+}
+.team-card .status {
+  background: #e2f7eb;
+  color: #176d45;
+}
+.team-card footer > .button {
+  border-radius: 25px;
+  min-width: 92px;
+  box-shadow: 0 3px 9px #0e8b4f1a;
+}
+.team-recruiting {
+  margin-top: 16px;
+}
+.recruitment-tile {
+  border: 0;
+  border-radius: 16px;
+}
+.role-chip {
+  border-radius: 7px;
+  background: #eff5f1;
+  color: #46715a;
+}
+.team-detail-hero {
+  background: linear-gradient(125deg, #12985d, #10aa6b);
+  margin: -24px -18px 24px;
+  border-radius: 0 0 28px 28px;
+  padding: 22px 22px 28px;
+}
+.team-detail-hero .status {
+  background: #fff;
+  color: #117547;
+}
+.team-detail-hero .detail-category {
+  color: #e3faee;
+}
+.team-detail-hero > p {
+  color: #f0fff6;
+}
+.profile-head {
+  background: #fff;
+  border: 1px solid #e6eee8;
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 7px 24px #315d4410;
+}
+.profile-identity {
+  align-items: center;
+}
+.profile-identity h2 {
+  font-size: 25px;
+  color: #173b2b;
+}
+.profile-identity p,
+.profile-major {
+  color: #5d7569 !important;
+}
+.profile-identity > .member-avatar {
+  border-radius: 50%;
+  width: 64px;
+  height: 64px;
+  border: 3px solid #eaf9ef;
+}
+.profile-bio {
+  color: #486254;
+  border-color: #edf1ee;
+  margin-top: 18px;
+}
+.profile-stats {
+  color: #4d7a62;
+  border-color: #edf1ee;
+}
+.profile-stats b {
+  color: #13985c;
+  font-family: inherit;
+  font-weight: 750;
+  font-size: 28px;
+}
+.profile-stats > span {
+  color: #6c8576;
+}
+.profile-stats > span:last-child {
+  color: #6c8576;
+}
+.profile-stats .ui-icon {
+  color: #20a269;
+}
+main[data-page="profile"] .profile-head,
+main[data-page="talent"] .profile-head {
+  margin-top: -40px;
+  position: relative;
+}
+main[data-page="profile"] > .page-title,
+main[data-page="talent"] > .page-title {
+  padding-bottom: 52px;
+  min-height: 128px;
+}
+main[data-page="talent"] > .invite-disabled-hint {
+  background: #fff4df;
+  color: #805d24;
+  font-size: 13px;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 18px;
+}
+.profile-section {
+  box-shadow: 0 4px 18px #315d4408;
+  border-color: #e6ede9;
+}
+.preferences-section {
+  background: #fff9ec;
+  border-color: #f2ead5;
+}
+.workspace-summary {
+  background: linear-gradient(120deg, #12985d, #10a466);
+  border-radius: 20px;
+  box-shadow: 0 6px 18px #1495571a;
+}
+.workspace-members {
+  box-shadow: 0 5px 18px #315d440b;
+  border-color: #e6ede9;
+}
+.team-selector > .primary {
+  background: #07834d;
+  border-color: #07834d;
+  border-radius: 16px;
+}
+.tabs {
+  background: #e8efeb;
+  border-radius: 24px;
+  padding: 5px;
+}
+.tabs > button {
+  border-radius: 22px;
+}
+.tabs > .active {
+  background: #172b24;
+  color: #fff;
+}
+.workspace-card > .tabs {
+  border-radius: 16px;
+}
+.workspace-card > .tabs > button {
+  border-radius: 12px;
+}
+.workspace-card > .tabs > button.active {
+  background: #172b24;
+  color: #fff;
+}
+.filter-panel {
+  border-color: #e6eee8;
+  border-radius: 20px;
+  box-shadow: 0 5px 18px #315d4408;
+}
+.filter-panel summary {
+  background: #fff;
+  color: #286043;
+  border-color: #edf2ee;
+}
+.filters select {
+  background-color: #f7faf8;
+  border-color: #dce7df;
+}
+.filters > .secondary {
+  border-radius: 24px;
+}
+.position {
+  border-radius: 16px;
+  border-left-width: 3px;
+}
+.position-edit {
+  background: #f5faf7;
+  border-color: #e2ece5;
+  border-radius: 16px;
+}
+.position-editor .capacity-hint {
+  background: #e7f7ee;
+  color: #256340;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 13px;
+}
+input,
+select,
+textarea {
+  border-radius: 12px;
+  background-color: #f8fbf9;
+  border-color: #dce7e0;
+}
+.check input {
+  accent-color: #10995b;
+}
+form > .primary,
+#auth-form > .primary,
+.dialog .primary,
+#create-form > .actions > .primary {
+  border-radius: 25px;
+}
+.auth-symbol {
+  background: #dff6e9;
+  border-radius: 50%;
+  color: #10995b;
+}
+.step-progress {
+  background: #e5f7ed;
+  border-color: #cfe9da;
+  border-radius: 18px;
+}
+.stepper li.active b,
+.stepper li.complete b {
+  background: #10995b;
+}
+.step-summary b {
+  color: #10995b;
+}
+.step-summary {
+  color: #43775a;
+}
+.talent-heading {
+  background: #edf9f2;
+}
+.talent-card > .full {
+  border-radius: 25px;
+  background: #07834d;
+}
+.skill-cell {
+  border-radius: 14px;
+}
+.tools-line {
+  border-radius: 12px;
+}
+main[data-page="messages"] > .tabs {
+  background: #e8efeb;
+}
+.message-context {
+  border-radius: 12px;
+}
+.message-quote {
+  background: #f7faf8;
+}
+.request-card > .actions > .primary {
+  border-radius: 25px;
+}
+.request-card > .actions > .secondary {
+  border-radius: 25px;
+}
+.request-card > .actions > a.secondary {
+  border-radius: 0;
+}
+.tabbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: calc(100% - 24px);
+  height: 62px;
+  min-height: 0;
+  margin: 0 12px 10px;
+  padding: 6px;
+  align-self: center;
+  border: 1px solid #e4eee7;
+  border-radius: 34px;
+  background: #fff;
+  box-shadow: 0 5px 24px #235a3a14;
+}
+.tabbar a {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 2px;
+  border-radius: 25px;
+  color: #527a65;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.tabbar a.active {
+  flex: 1.7;
+  flex-direction: row;
+  gap: 5px;
+  background: #07834d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 9px 8px;
+  min-height: 44px;
+}
+.tabbar a.active .nav-icon {
+  background: transparent;
+  color: #fff;
+}
+.tabbar .nav-icon {
+  width: auto;
+  height: auto;
+  min-height: 21px;
+  padding: 0;
+  border-radius: 0;
+}
+.tabbar .badge {
+  right: -6px;
+  top: -5px;
+}
+.tabbar a:not(.active) .ui-icon {
+  width: 19px;
+  height: 19px;
+}
+.dialog {
+  background: #fff;
+}
+.dialog h2 {
+  color: #214731;
+}
+.dialog p.muted {
+  color: #657d6d;
+  font-size: 13px;
+}
+.dialog .actions > .button,
+.dialog .actions > button {
+  border-radius: 25px;
+}
+@media (max-width: 370px) {
+  .app-header {
+    padding-left: 14px;
+    padding-right: 14px;
+    gap: 6px;
+  }
+  .app-header .logo {
+    font-size: 21px;
+  }
+  .app-header .quiet {
+    padding: 5px 7px;
+    font-size: 10px;
+  }
+  .app-header .header-account select {
+    max-width: 53px;
+  }
+  .tabbar {
+    width: calc(100% - 20px);
+    margin-left: 10px;
+    margin-right: 10px;
+  }
+  .tabbar a.active {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+
+main[data-page="talent"] > .page-title + p.muted {
+  background: #fff5df;
+  color: #7b5d28;
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+}
+main[data-page="talent"]:has(> .page-title + p.muted) .profile-head {
+  margin-top: 0;
 }
