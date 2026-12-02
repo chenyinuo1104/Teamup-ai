@@ -609,3 +609,16 @@ main[data-page="home"] > .hero { padding: 10px; border-radius: 18px; margin-bott
 .login-required .empty-symbol { margin: 0; flex-shrink: 0; }
 .empty.login-required h3 { margin: 0; line-height: 1.6; }
 .login-required > .button { display: inline-flex; align-items: center; justify-content: center; width: min(180px,100%); min-height: 44px; margin-top: 4px; padding: 10px 18px; border-radius: 10px; font-size: 14px; }
+
+/* The whole disclosure header is a touch target, including title and whitespace. */
+#app details > summary {
+  width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#app details > summary > * { pointer-events: none; }
+#app .team-grid .team-card > .info-disclosure > summary,
+#app .recommendation-grid .team-card > .info-disclosure > summary,
+#app .team-card .match-panel > .info-disclosure > summary,
+#app .filter-panel > summary { min-height: 44px; }

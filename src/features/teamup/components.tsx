@@ -164,6 +164,22 @@ export function Disclosure({
 }) {
   const [expanded, setExpanded] = useState(open);
   const root = useRef<HTMLDetailsElement>(null);
+  const revealOnExpand = useRef(false);
+  useEffect(() => {
+    if (!expanded || !revealOnExpand.current) return;
+    revealOnExpand.current = false;
+    const frame = requestAnimationFrame(() => {
+      const summary = root.current?.querySelector("summary");
+      const container = root.current?.closest("main");
+      if (!summary || !container) return;
+      // Wait for the expanded grid layout, then reveal the heading and content
+      // inside the app's scroll area without moving the surrounding page.
+      const top = container.scrollTop + summary.getBoundingClientRect().top
+        - container.getBoundingClientRect().top - 12;
+      container.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [expanded]);
   const collapse = () => {
     setExpanded(false);
     const summary = root.current?.querySelector("summary");
@@ -172,7 +188,7 @@ export function Disclosure({
   };
   return (
     <details className="info-disclosure" ref={root} open={expanded}>
-      <summary onClick={(event) => { event.preventDefault(); setExpanded((value) => !value); }}>
+      <summary onClick={(event) => { event.preventDefault(); revealOnExpand.current = !expanded; setExpanded((value) => !value); }}>
         <span className="disclosure-icon">
           <Icon name={icon} size={18} />
         </span>
