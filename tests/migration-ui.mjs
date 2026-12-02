@@ -42,6 +42,13 @@ for (const [route, text] of [
 }
 // Summary/detail disclosure must retain content and remain keyboard operable.
 await go("/", "正在招募的队伍");
+const homeCards = page.locator(".home-team-grid > .team-card");
+const firstCardBox = await homeCards.nth(0).boundingBox();
+const secondCardBox = await homeCards.nth(1).boundingBox();
+assert.ok(Math.abs(firstCardBox.y - secondCardBox.y) < 2, "two teams share a row");
+assert.ok(secondCardBox.x > firstCardBox.x, "cards occupy separate columns");
+const heroGap = await page.locator(".hero").evaluate(e => e.getBoundingClientRect().top - document.querySelector(".app-header").getBoundingClientRect().bottom);
+assert.ok(heroGap >= 20, "entry panel separated from toolbar");
 const compactCard = page.locator(".team-card").first();
 const disclosure = compactCard.locator(".info-disclosure").first();
 assert.equal(await disclosure.getAttribute("open"), null);

@@ -635,7 +635,7 @@ export default function TeamUp() {
             <Icon name="arrow" size={15} />
           </a>
         </div>
-        <div className="grid three">
+        <div className="grid three home-team-grid">
           {data.teams.map((t) => (
             <TeamCard key={t.id} team={t} people={data.people} />
           ))}

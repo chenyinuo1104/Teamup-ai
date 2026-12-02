@@ -550,12 +550,12 @@ export function TeamCard({
       <h3>
         <a href={`#/teams/${t.id}`}>{t.name}</a>
       </h3>
-      <p className="description">{t.intro}</p>
       <Disclosure
         title="招募详情"
         meta={`${vacancies.length} 个岗位 · ${vacancies.reduce((n, p) => n + p.count, 0)} 个空缺`}
         icon="people"
       >
+        <p className="description">{t.intro}</p>
         <section className="team-recruiting">
           <div className="recruiting-heading">
             <h4>招募岗位</h4>
