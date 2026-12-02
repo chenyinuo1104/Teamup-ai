@@ -57,6 +57,7 @@ import {
   AvatarGroup,
   MemberAvatar,
   AIInsight,
+  TalentCard,
   StepProgress,
   MessageCard,
   BottomNavigation,
@@ -485,12 +486,12 @@ export default function TeamUp() {
         <input name="cross" type="checkbox" defaultChecked={p.cross} />
         接受跨校组队
       </label>
-      <div className="form-grid" style={{gridColumn: "1 / -1"}}>
-        <p style={{margin: 0, fontWeight: 600}}>可接受的协作方式</p>
-        {["线上协作","线下协作","混合协作"].map((mode, i) => (
+      <div className="form-grid" style={{ gridColumn: "1 / -1" }}>
+        <p style={{ margin: 0, fontWeight: 600 }}>可接受的协作方式</p>
+        {["线上协作", "线下协作", "混合协作"].map((mode, i) => (
           <label className="check" key={mode}>
             <input
-              name={["collab-online","collab-offline","collab-hybrid"][i]}
+              name={["collab-online", "collab-offline", "collab-hybrid"][i]}
               type="checkbox"
               defaultChecked={p.collaborationModes?.includes(mode)}
             />
@@ -499,7 +500,11 @@ export default function TeamUp() {
         ))}
       </div>
       <label className="check">
-        <input name="invitations" type="checkbox" defaultChecked={p.invitations} />
+        <input
+          name="invitations"
+          type="checkbox"
+          defaultChecked={p.invitations}
+        />
         接收组队邀请
       </label>
       <p className="muted">
@@ -576,11 +581,7 @@ export default function TeamUp() {
           name="deadline"
           type="date"
           value={t.deadline}
-          min={
-            "competitionName" in t
-              ? todayInShanghai()
-              : undefined
-          }
+          min={"competitionName" in t ? todayInShanghai() : undefined}
           required
         />
       </div>
@@ -806,11 +807,17 @@ export default function TeamUp() {
           </a>
         </Title>
         <div className="tabs">
-          <button className={!showAi ? "active" : ""} onClick={() => setAi(false)}>
+          <button
+            className={!showAi ? "active" : ""}
+            onClick={() => setAi(false)}
+          >
             全部队伍
           </button>
           {mode !== "supabase" && (
-            <button className={showAi ? "active" : ""} onClick={() => setAi(true)}>
+            <button
+              className={showAi ? "active" : ""}
+              onClick={() => setAi(true)}
+            >
               AI 为我推荐
             </button>
           )}
@@ -1167,7 +1174,10 @@ export default function TeamUp() {
                   可添加多个岗位，每个岗位独立设置名称、技能和人数。无需招募的岗位填
                   0；所有岗位人数合计不能超过目标人数减 1（队长占 1 人）。
                 </p>
-                <PositionEditor positions={draft.positions} target={draft.target} />
+                <PositionEditor
+                  positions={draft.positions}
+                  target={draft.target}
+                />
               </>
             )}
             <div className="actions">
@@ -1303,38 +1313,7 @@ export default function TeamUp() {
                     ) : talents.length ? (
                       <div className="grid two">
                         {talents.map((p) => (
-                          <article className="card" key={p.id}>
-                            <div className="person">
-                              <span className="avatar">
-                                {p.profile.name[0]}
-                              </span>
-                              <div>
-                                <h3>{p.profile.name}</h3>
-                                <p className="muted">
-                                  {p.profile.school} · {p.profile.grade}
-                                </p>
-                                <p className="muted">{p.profile.major}</p>
-                              </div>
-                            </div>
-                            <div className="tags">
-                              {p.profile.skills.length ? (
-                                p.profile.skills.map((s) => (
-                                  <span key={s.name} className="tag">
-                                    {s.name}
-                                    {s.level ? ` · ${s.level}` : ""}
-                                  </span>
-                                ))
-                              ) : (
-                                <span className="muted">暂未填写技能</span>
-                              )}
-                            </div>
-                            <a
-                              className="button secondary"
-                              href={`#/talent/${p.id}`}
-                            >
-                              查看档案
-                            </a>
-                          </article>
+                          <TalentCard key={p.id} person={p} />
                         ))}
                       </div>
                     ) : (
@@ -1350,7 +1329,9 @@ export default function TeamUp() {
                     // so just-added/deleted rows are reflected immediately
                     // instead of waiting for a full page reload.
                     key={`${team.id}-${revision}-${team.positions
-                      .map((p) => `${p.id}:${p.role}:${p.count}:${p.totalCount}`)
+                      .map(
+                        (p) => `${p.id}:${p.role}:${p.count}:${p.totalCount}`,
+                      )
                       .join("|")}`}
                     onSubmit={onForm(async (f) => {
                       const target = Number(f.get("target"));
@@ -1444,9 +1425,7 @@ export default function TeamUp() {
     const isSelf = !!user && p?.id === user.id;
     // Mirror create_request() preconditions so the entry explains itself
     // instead of failing with a raw RPC error after the click.
-    const block = user
-      ? invitationBlock(data.teams, user.id)
-      : "no-team";
+    const block = user ? invitationBlock(data.teams, user.id) : "no-team";
     content = !user ? (
       <LoginRequired />
     ) : !p ? (
@@ -1724,14 +1703,14 @@ export default function TeamUp() {
                     <div>
                       <dt>我的岗位</dt>
                       <dd>
-                        {leavingTeam.members.find(
-                          (m) => m.userId === user?.id,
-                        )?.role || "普通成员"}
+                        {leavingTeam.members.find((m) => m.userId === user?.id)
+                          ?.role || "普通成员"}
                       </dd>
                     </div>
                   </dl>
                   <p className="muted confirm-consequence">
-                    确认后立即退出，不需要队长审批。你将不再是该队伍成员，对应岗位的剩余名额恢复 1
+                    确认后立即退出，不需要队长审批。你将不再是该队伍成员，对应岗位的剩余名额恢复
+                    1
                     人；其他成员、队伍和岗位不受影响。队伍中与你相关的待处理申请或邀请会被标记为「已失效」，不会被事后接受而把你重新加入；已接受、已拒绝等历史记录保留。
                   </p>
                   <div className="actions">
@@ -2011,7 +1990,9 @@ function RequestForm({
           {selected && (
             <p className="muted" data-testid="request-capacity">
               队伍剩余名额 {teamRemainingSlots(selected)} 人 ·{" "}
-              {current ? `${current.role}剩余 ${current.count} 人` : "请选择岗位"}
+              {current
+                ? `${current.role}剩余 ${current.count} 人`
+                : "请选择岗位"}
             </p>
           )}
           <label>

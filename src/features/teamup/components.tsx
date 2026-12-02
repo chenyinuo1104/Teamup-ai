@@ -261,7 +261,10 @@ export function SkillTag({
 }
 export function PositionCard({ position: p }: { position: Position }) {
   return (
-    <div className={`position ${p.count === 0 ? "is-full" : ""}`}>
+    <div
+      className={`position ${p.count === 0 ? "is-full" : ""}`}
+      data-tone={roleTone(p.role)}
+    >
       <div className="position-heading">
         <span className="position-icon">
           <Icon
@@ -394,43 +397,93 @@ export function Score({
   return (
     <>
       <MatchScore match={m} />
-      <AIInsight title="为什么推荐" demo={m.demo} className="match-reason">
-        <dl className="match-facts">
-          <div>
-            <dt>推荐岗位</dt>
-            <dd>{m.role}</dd>
-          </div>
-          <div>
-            <dt>岗位要求</dt>
-            <dd>{position?.skills.join("、") || "暂无空缺岗位"}</dd>
-          </div>
-          <div>
-            <dt>符合的技能</dt>
-            <dd>
-              {position
-                ? overlap(position).join("、") || "尚无匹配技能"
-                : "暂无"}
-            </dd>
-          </div>
-          {need && (
+      <details className="match-explanation">
+        <summary>
+          <span>
+            <Icon name="spark" size={16} />
+            查看匹配分析
+          </span>
+          {m.demo && <span className="demo-label">模拟结果</span>}
+          <Icon name="chevron" size={15} />
+        </summary>
+        <AIInsight title="为什么推荐" demo={m.demo} className="match-reason">
+          <dl className="match-facts">
             <div>
-              <dt>补充需求</dt>
-              <dd>{need}</dd>
+              <dt>推荐岗位</dt>
+              <dd>{m.role}</dd>
             </div>
-          )}
-          {!m.demo && (
             <div>
-              <dt>匹配依据</dt>
-              <dd>{m.reason}</dd>
+              <dt>岗位要求</dt>
+              <dd>{position?.skills.join("、") || "暂无空缺岗位"}</dd>
             </div>
-          )}
-          <div>
-            <dt>需确认</dt>
-            <dd>{m.risk}</dd>
-          </div>
-        </dl>
-      </AIInsight>
+            <div>
+              <dt>符合的技能</dt>
+              <dd>
+                {position
+                  ? overlap(position).join("、") || "尚无匹配技能"
+                  : "暂无"}
+              </dd>
+            </div>
+            {need && (
+              <div>
+                <dt>补充需求</dt>
+                <dd>{need}</dd>
+              </div>
+            )}
+            {!m.demo && (
+              <div>
+                <dt>匹配依据</dt>
+                <dd>{m.reason}</dd>
+              </div>
+            )}
+            <div>
+              <dt>需确认</dt>
+              <dd>{m.risk}</dd>
+            </div>
+          </dl>
+        </AIInsight>
+      </details>
     </>
+  );
+}
+function roleTone(role: string) {
+  return role.includes("前端")
+    ? "blue"
+    : role.includes("算法")
+      ? "violet"
+      : role.includes("设计")
+        ? "orange"
+        : "teal";
+}
+export function RecruitmentTile({ position: p }: { position: Position }) {
+  return (
+    <div className="recruitment-tile" data-tone={roleTone(p.role)}>
+      <div className="slot-heading">
+        <span className="slot-icon">
+          <Icon
+            name={
+              p.role.includes("开发")
+                ? "code"
+                : p.role.includes("设计")
+                  ? "spark"
+                  : "briefcase"
+            }
+            size={18}
+          />
+        </span>
+        <h5>{p.role}</h5>
+      </div>
+      <div className="slot-vacancy">
+        <span>剩余</span>
+        <strong>{p.count}</strong>
+        <span>人</span>
+      </div>
+      <div className="tags slot-skills" aria-label="技能要求">
+        {p.skills.map((skill) => (
+          <SkillTag key={skill} skill={skill} subtle />
+        ))}
+      </div>
+    </div>
   );
 }
 export function TeamCard({
@@ -446,40 +499,36 @@ export function TeamCard({
   need?: string;
   people?: Person[];
 }) {
+  const vacancies = t.positions.filter((p) => p.count > 0);
   return (
     <article className="card team-card">
       <div className="team-card-top">
-        <span className="competition-emblem">
-          <Icon
-            name={
-              t.competition.category === "科技创新"
-                ? "spark"
-                : t.competition.category === "数据科学"
-                  ? "grid"
-                  : t.competition.category === "商业创业"
-                    ? "briefcase"
-                    : "leaf"
-            }
-            size={24}
-          />
+        <span className="team-category">
+          <Icon name="flag" size={14} />
+          {t.competition.category}
         </span>
-        <div>
-          <span className="team-category">{t.competition.category}</span>
-          <p className="competition">{t.competition.name}</p>
-        </div>
         <span className="status" data-status={t.status}>
           {t.status}
         </span>
       </div>
+      <p className="competition">{t.competition.name}</p>
       <h3>
         <a href={`#/teams/${t.id}`}>{t.name}</a>
       </h3>
       <p className="description">{t.intro}</p>
-      <section className="team-existing">
-        <div className="section-microtitle">
-          <h4>已有角色</h4>
-          <Icon name="people" size={15} />
+      <section className="team-recruiting">
+        <div className="recruiting-heading">
+          <h4>招募岗位</h4>
+          <span>{vacancies.length} 个岗位</span>
         </div>
+        <div className="recruitment-grid">
+          {vacancies.map((p) => (
+            <RecruitmentTile key={p.id} position={p} />
+          ))}
+        </div>
+      </section>
+      <section className="team-existing">
+        <h4>已有角色</h4>
         <div className="tags">
           {t.roleSummary.map((r) => (
             <span key={r} className="role-chip">
@@ -488,55 +537,24 @@ export function TeamCard({
           ))}
         </div>
       </section>
-      <section className="team-recruiting">
-        <h4>正在招募</h4>
-        {t.positions
-          .filter((p) => p.count > 0)
-          .map((p) => (
-            <div className="recruit-row" key={p.id}>
-              <div className="recruit-role">
-                <Icon
-                  name={p.role.includes("开发") ? "code" : "briefcase"}
-                  size={17}
-                />
-                <span>{p.role}</span>
-                <span className="vacancy">
-                  剩余 <b>{p.count}</b> 人
-                </span>
-              </div>
-              <div className="recruit-skills">
-                <span>技能要求</span>
-                <div className="tags">
-                  {p.skills.map((s) => (
-                    <SkillTag key={s} skill={s} subtle />
-                  ))}
-                </div>
-              </div>
-            </div>
-          ))}
-      </section>
-      <div className="team-card-bottom">
-        <AvatarGroup team={t} people={people} />
+      <div className="team-card-meta">
         <span className="team-goal">
-          <Icon name="flag" size={13} />
+          <Icon name="flag" size={14} />
           {t.goal}
         </span>
       </div>
-      <div className="team-capacity">
-        <progress
-          max={t.target}
-          value={t.memberCount}
-          aria-label="队伍成员人数"
-        />
-      </div>
       {match && <Score match={match} team={t} profile={viewer} need={need} />}
       <footer>
-        <span>
-          {t.memberCount} / {t.target} 人 <i>·</i> {t.goal}
-        </span>
-        <a className="text-link" href={`#/teams/${t.id}`}>
+        <div className="team-roster">
+          <AvatarGroup team={t} people={people} />
+          <progress
+            max={t.target}
+            value={t.memberCount}
+            aria-label="队伍成员人数"
+          />
+        </div>
+        <a className="button primary" href={`#/teams/${t.id}`}>
           查看队伍
-          <Icon name="arrow" size={16} />
         </a>
       </footer>
     </article>
@@ -548,8 +566,8 @@ export function TalentCard({
   match,
 }: {
   person: Person;
-  team: Team;
-  match: Match;
+  team?: Team;
+  match?: Match;
 }) {
   return (
     <article className="card talent-card">
@@ -572,11 +590,13 @@ export function TalentCard({
         </a>
       </div>
       <div className="tags">
-        {p.profile.skills.map((s) => (
-          <SkillTag key={s.name} skill={s} />
-        ))}
+        {p.profile.skills.length ? (
+          p.profile.skills.map((s) => <SkillTag key={s.name} skill={s} />)
+        ) : (
+          <span className="muted">暂未填写技能</span>
+        )}
       </div>
-      <Score match={match} team={team} profile={p.profile} />
+      {match && <Score match={match} team={team} profile={p.profile} />}
       <a className="button secondary full" href={`#/talent/${p.id}`}>
         查看档案
         <Icon name="arrow" size={17} />
@@ -627,7 +647,7 @@ export function ProfileView({
           </div>
           <div className="skill-matrix">
             {p.skills.map((s) => (
-              <div className="skill-cell" key={s.name}>
+              <div className="skill-cell" key={s.name} data-level={s.level}>
                 <div>
                   <b>{s.name}</b>
                   <span>{s.level}</span>

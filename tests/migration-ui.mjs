@@ -77,6 +77,17 @@ await page
   .getByText("已识别需求：数据科学、每周 8 小时", { exact: true })
   .waitFor();
 assert.match(await page.locator(".result-count").innerText(), /找到 1 支队伍/);
+const analysisToggle = page.locator(".match-explanation summary").first();
+await analysisToggle.click();
+await page
+  .getByRole("heading", { name: "为什么推荐", exact: true })
+  .first()
+  .waitFor();
+assert.equal(
+  await page.getByText("补充需求", { exact: true }).first().isVisible(),
+  true,
+);
+await analysisToggle.click();
 await page.getByRole("button", { name: "全部队伍", exact: true }).click();
 console.log(
   "PASS review regressions: team accordion, filter feedback, usable AI need input and rematch",
@@ -121,24 +132,27 @@ try {
 } catch (e) {
   console.log(await page.locator("body").innerText());
   console.log(
-    await page.evaluate(() => localStorage.getItem("teamup-next-mock-v1")),
+    await page.evaluate(() => localStorage.getItem("teamup-next-mock-v2")),
   );
   throw e;
 }
-await page
-  .getByRole("button", { name: "AI 诊断与人才推荐", exact: true })
-  .click();
+await page.getByRole("button", { name: "找人才", exact: true }).click();
 await page.getByRole("link", { name: "查看档案", exact: true }).last().click();
 await page.getByRole("button", { name: "邀请组队", exact: true }).click();
-await page.locator("#request-team").selectOption({ label: "迁移验收小队" });
+const invitedTeamId = await page
+  .locator("#request-team option")
+  .filter({ hasText: "迁移验收小队" })
+  .getAttribute("value");
+assert.ok(invitedTeamId, "published team is available for invitation");
+await page.locator("#request-team").selectOption(invitedTeamId);
 await page
   .getByLabel("邀请留言", { exact: true })
   .fill("邀请你一起完成迁移验收");
 await page.getByRole("button", { name: "发送邀请", exact: true }).click();
 const read = () =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("teamup-next-mock-v1")));
+  page.evaluate(() => JSON.parse(localStorage.getItem("teamup-next-mock-v2")));
 await page.waitForFunction(() =>
-  JSON.parse(localStorage.getItem("teamup-next-mock-v1")).requests.some(
+  JSON.parse(localStorage.getItem("teamup-next-mock-v2")).requests.some(
     (r) => r.message === "邀请你一起完成迁移验收",
   ),
 );
@@ -154,7 +168,7 @@ await card.getByRole("button", { name: "接受邀请", exact: true }).click();
 await page.locator("[data-action=confirm-respond]").click();
 await page.waitForFunction(
   () =>
-    JSON.parse(localStorage.getItem("teamup-next-mock-v1")).teams.at(-1).members
+    JSON.parse(localStorage.getItem("teamup-next-mock-v2")).teams.at(-1).members
       .length === 2,
 );
 db = await read();
@@ -174,7 +188,7 @@ const app = page
 await app.getByRole("button", { name: "通过申请", exact: true }).click();
 await page.locator("[data-action=confirm-respond]").click();
 await page.waitForFunction(() =>
-  JSON.parse(localStorage.getItem("teamup-next-mock-v1"))
+  JSON.parse(localStorage.getItem("teamup-next-mock-v2"))
     .teams.find((t) => t.id === "t3")
     .members.some((m) => m.userId === "u1"),
 );
