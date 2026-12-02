@@ -113,6 +113,25 @@ function friendlyError(
     return new SupabaseServiceError("该邮箱已注册，请直接登录", 409);
   if (/password should be at least/i.test(raw))
     return new SupabaseServiceError("密码至少需要 6 位", 422);
+  // Connection problems are reported as errors, never hidden behind demo data:
+  // the deployed app has a single data source, so silence here would look like
+  // "the product is empty" instead of "the database is unreachable".
+  if (
+    /failed to fetch|networkerror|network request failed|fetch failed|load failed|err_internet_disconnected|econnrefused/i.test(
+      raw,
+    )
+  )
+    return new SupabaseServiceError(
+      "无法连接真实数据库，请检查网络后重试。如果持续失败，请联系管理员检查 Supabase 服务状态。",
+      0,
+    );
+  if (/timeout|timed out|etimedout/i.test(raw))
+    return new SupabaseServiceError("连接真实数据库超时，请稍后重试", 0);
+  if (/invalid api key|invalid signature|no api key found in request/i.test(raw))
+    return new SupabaseServiceError(
+      "数据库凭据无效，请联系管理员检查部署环境变量。",
+      403,
+    );
   return new SupabaseServiceError(raw);
 }
 

@@ -13,8 +13,15 @@ import {
   loadScreen,
   loadTalents,
   configureService,
-  type ServiceConfig,
 } from "./services/service";
+import {
+  IS_PRODUCTION_BUILD,
+  SERVICE_MODE_STORAGE_KEY,
+  defaultServiceMode,
+  readStoredServiceConfig,
+  resolveServiceMode,
+  type ServiceMode,
+} from "./services/mode";
 import {
   readPositionsFromForm,
   validatePositionCapacity,
@@ -107,37 +114,38 @@ function safeTeamReturnPath(raw: string | null): string | null {
 // ── Hydration-safe service mode store ────────────────────────────────────
 // localStorage is a browser-only external store. useSyncExternalStore gives
 // every client the same server snapshot on first render, then swaps in the
-// persisted value after hydration — no mismatch, no suppressHydrationWarning.
-const MODE_STORAGE_KEY = "teamup-service-config";
+// resolved value after hydration — no mismatch, no suppressHydrationWarning.
+//
+// Both snapshots come from ./services/mode, which pins a production build to
+// "supabase" and only lets development read the stored preference. That makes
+// the first client render identical to the server render in every environment.
+const DEFAULT_MODE = defaultServiceMode();
+
 const modeListeners = new Set<() => void>();
 function subscribeMode(listener: () => void) {
   modeListeners.add(listener);
   return () => modeListeners.delete(listener);
 }
-function readStoredMode(): ServiceConfig["mode"] {
+function readStoredMode(): ServiceMode {
   try {
-    const raw = localStorage.getItem(MODE_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as ServiceConfig;
-      if (
-        parsed.mode === "mock" ||
-        parsed.mode === "api" ||
-        parsed.mode === "supabase"
-      ) {
-        return parsed.mode;
-      }
-    }
+    return resolveServiceMode(localStorage.getItem(SERVICE_MODE_STORAGE_KEY));
   } catch {
-    // ignore missing/unavailable storage or malformed config
+    // storage unavailable — the build-time default still applies
+    return DEFAULT_MODE;
   }
-  return "mock";
 }
-function getModeServerSnapshot(): ServiceConfig["mode"] {
-  return "mock";
+function getModeServerSnapshot(): ServiceMode {
+  return DEFAULT_MODE;
 }
-function setStoredMode(next: ServiceConfig["mode"]) {
+function setStoredMode(next: ServiceMode) {
+  // The switcher is only rendered outside a production build; this guard keeps
+  // demo data unreachable even if that ever changes.
+  if (IS_PRODUCTION_BUILD) return;
   try {
-    localStorage.setItem(MODE_STORAGE_KEY, JSON.stringify({ mode: next }));
+    localStorage.setItem(
+      SERVICE_MODE_STORAGE_KEY,
+      JSON.stringify({ mode: next }),
+    );
   } catch {
     // storage disabled — value still applies for this session via listeners
   }
@@ -152,7 +160,7 @@ export default function TeamUp() {
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
     [authError, setAuthError] = useState("");
-  // Hydration-safe: first render (server + client) always uses "mock", then
+  // Hydration-safe: first render (server + client) both use DEFAULT_MODE, then
   // useSyncExternalStore swaps in the persisted value after mount.
   const mode = useSyncExternalStore(
     subscribeMode,
@@ -215,9 +223,9 @@ export default function TeamUp() {
       // can never be shown while connected to the real database.
       setData(null);
       try {
-        const value = localStorage.getItem("teamup-service-config");
-        const stored = value ? (JSON.parse(value) as ServiceConfig) : {};
-        configureService({ ...stored, mode });
+        // Production applies the resolved mode only: endpoints/mockAI stored by
+        // an older local session must not leak into the deployed app.
+        configureService({ ...readStoredServiceConfig(), mode });
         const screen = await loadScreen(
           { path, ai, need, manageId, messageTab },
           controller.signal,
@@ -1593,23 +1601,27 @@ export default function TeamUp() {
               </svg>
             </button>
           )}
-          <button
-            className="quiet"
-            disabled={busy || loading}
-            title="切换演示数据与真实 Supabase 数据库"
-            onClick={() => {
-              const next: ServiceConfig["mode"] =
-                mode === "supabase" ? "mock" : "supabase";
-              setStoredMode(next);
-              setNotice(
-                next === "supabase"
-                  ? "已切换到真实 Supabase 数据库"
-                  : "已切换到演示数据",
-              );
-            }}
-          >
-            {mode === "supabase" ? "真实数据库" : "演示模式"}
-          </button>
+          {/* Debug-only affordance: the deployed app has a single data source,
+              so neither the label nor the toggle exists there. */}
+          {!IS_PRODUCTION_BUILD && (
+            <button
+              className="quiet"
+              disabled={busy || loading}
+              title="切换演示数据与真实 Supabase 数据库"
+              onClick={() => {
+                const next: ServiceMode =
+                  mode === "supabase" ? "mock" : "supabase";
+                setStoredMode(next);
+                setNotice(
+                  next === "supabase"
+                    ? "已切换到真实 Supabase 数据库"
+                    : "已切换到演示数据",
+                );
+              }}
+            >
+              {mode === "supabase" ? "真实数据库" : "演示模式"}
+            </button>
+          )}
           <div className="header-account">
             {user ? (
               <>

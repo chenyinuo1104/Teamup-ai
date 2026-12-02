@@ -9,6 +9,7 @@ import {
   loadSupabaseTalents,
   runSupabaseCommand,
 } from "./supabase-service";
+import { IS_PRODUCTION_BUILD } from "./mode";
 import { filterTalents } from "./talents";
 import { deadlineIsActive, todayInShanghai } from "./recruitment";
 import type {
@@ -35,9 +36,16 @@ export interface ServiceConfig {
   mockAI?: boolean;
   endpoints?: Partial<Record<keyof Commands | "screen", Endpoint>>;
 }
-let configuration: ServiceConfig = { mode: "mock" };
+// Only the local development and test modes can start on Mock; a deployed
+// build starts on the real database even before configureService() runs.
+let configuration: ServiceConfig = {
+  mode: IS_PRODUCTION_BUILD ? "supabase" : "mock",
+};
 export function configureService(config: ServiceConfig) {
-  configuration = config;
+  // Last line of defence: the deployed app has exactly one data source, so no
+  // caller (a stale stored config, an old component, a test leftover) can put
+  // it on demo data.
+  configuration = IS_PRODUCTION_BUILD ? { mode: "supabase" } : config;
 }
 export function serviceMode() {
   return configuration.mode;

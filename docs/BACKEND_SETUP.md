@@ -41,8 +41,9 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-or-anon-key>
 ```
 
 3. `.env.local` 已被 `.gitignore` 忽略（`.env*` + `!.env.example`），不要提交。
-4. 变量读取位置：`src/lib/supabase/config.ts`（缺失时抛
-   `Supabase environment variables are not configured.`）。
+4. 变量读取位置：`src/lib/supabase/config.ts`（缺失时抛出
+   `无法连接真实数据库：未配置 Supabase 连接信息…`，页面直接提示错误，
+   不会回退到演示数据）。
 5. 客户端 / 服务端工厂：
    - 浏览器：`src/lib/supabase/client.ts` → `createBrowserClient`
    - Server Component / Route Handler：`src/lib/supabase/server.ts` → `createServerClient` + `cookies()`
