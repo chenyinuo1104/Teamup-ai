@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode, InputHTMLAttributes } from "react";
 import type {
   Team,
@@ -10,6 +11,12 @@ import type {
   Skill,
   TeamRequest,
 } from "./types";
+import {
+  capacityHint,
+  positionMaxFor,
+  toPositionCount,
+  validatePositionCapacity,
+} from "./services/position-capacity";
 export const categories = ["科技创新", "商业创业", "设计创意", "数据科学"];
 export const roles = ["前端开发", "算法开发", "产品设计", "商业策划"];
 export const goals = ["冲击国奖", "积累经验", "作品落地"];
@@ -696,8 +703,10 @@ export function ProfileView({
               </span>
             </div>
             <p>
-              跨校组队：{prefs.cross ? "接受" : "不接受"} · 线上协作：
-              {prefs.online ? "接受" : "不接受"}
+              跨校组队：{prefs.cross ? "接受" : "不接受"} · 协作方式：
+              {prefs.collaborationModes?.length
+                ? prefs.collaborationModes.join("、")
+                : "未设置"}
             </p>
             <p>接收邀请：{prefs.invitations ? "愿意" : "暂不接收"}</p>
           </section>
@@ -821,29 +830,151 @@ export function BottomNavigation({
     </nav>
   );
 }
-export function PositionEditor({ positions }: { positions: Position[] }) {
-  return positions.map((p, i) => (
-    <div className="position-edit" key={p.id}>
-      <div className="editor-index">
-        <Icon name="briefcase" size={16} />
-        <span>招募岗位 {String(i + 1).padStart(2, "0")}</span>
+/**
+ * Interactive, multi-position editor.
+ *
+ * Every row owns its role / skills / headcount. Row limits are recomputed from
+ * `target - 1 - (all other rows)` on every change, so there is no per-position
+ * cap and no artificial limit on the number of rows. Nothing is truncated:
+ * an over-capacity list stays visible and is reported inline.
+ */
+export function PositionEditor({
+  positions,
+  target,
+  requireOpenPosition = true,
+}: {
+  positions: Position[];
+  target: number;
+  /** Existing teams may legitimately have no open seats left. */
+  requireOpenPosition?: boolean;
+}) {
+  const [items, setItems] = useState<Position[]>(() =>
+    positions.map((p) => ({
+      ...p,
+      count: toPositionCount(p.count ?? p.totalCount),
+    })),
+  );
+  const [liveTarget, setLiveTarget] = useState(target);
+  const root = useRef<HTMLDivElement>(null);
+
+  // The target field lives on the parent form. Follow it live so lowering the
+  // team size immediately recalculates every position's available seats.
+  useEffect(() => {
+    const form = root.current?.closest("form");
+    if (!form) return;
+    const syncTarget = (event: Event) => {
+      const el = event.target as HTMLInputElement | null;
+      if (el?.name !== "target") return;
+      const next = Number(el.value);
+      setLiveTarget(Number.isFinite(next) ? next : 0);
+    };
+    form.addEventListener("input", syncTarget);
+    form.addEventListener("change", syncTarget);
+    return () => {
+      form.removeEventListener("input", syncTarget);
+      form.removeEventListener("change", syncTarget);
+    };
+  }, []);
+
+  const update = (index: number, patch: Partial<Position>) =>
+    setItems((prev) =>
+      prev.map((p, i) => (i === index ? { ...p, ...patch } : p)),
+    );
+
+  const add = () =>
+    setItems((prev) => [
+      ...prev,
+      {
+        id:
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `position-${Date.now()}-${prev.length}`,
+        role: roles[0],
+        skills: [],
+        totalCount: 0,
+        count: 0,
+      },
+    ]);
+
+  const remove = (index: number) =>
+    setItems((prev) => prev.filter((_, i) => i !== index));
+
+  const error = validatePositionCapacity(items, liveTarget, {
+    requireOpenPosition,
+  });
+
+  return (
+    <div className="position-editor" ref={root}>
+      <input type="hidden" name="position_count" value={items.length} />
+      {items.map((p, i) => {
+        const max = positionMaxFor(items, i, liveTarget);
+        const roleList = roles.includes(p.role) ? roles : [p.role, ...roles];
+        return (
+          <div className="position-edit" key={p.id}>
+            <input type="hidden" name={`position_id_${i}`} value={p.id} />
+            <Select
+              label="岗位"
+              name={`role_${i}`}
+              list={roleList}
+              value={p.role}
+            />
+            <Field
+              label="技能要求（用逗号分隔）"
+              name={`skills_${i}`}
+              value={p.skills.join(",")}
+              required
+            />
+            <label className="count-field">
+              招募人数
+              <input
+                name={`count_${i}`}
+                type="number"
+                min="0"
+                step="1"
+                // Keep the native maximum in the normal case; when the user
+                // typed too many, leave validation to the explicit error below.
+                max={p.count <= max ? max : undefined}
+                value={p.count}
+                required
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  const next = Number(raw);
+                  update(i, {
+                    count:
+                      raw === "" || !Number.isFinite(next) || next < 0
+                        ? 0
+                        : Math.trunc(next),
+                  });
+                }}
+              />
+              <small>最多 {max} 人</small>
+            </label>
+            {p.count > max && (
+              <span className="field-error">该岗位最多可填 {max} 人</span>
+            )}
+            <button
+              type="button"
+              className="remove-position"
+              onClick={() => remove(i)}
+            >
+              删除岗位
+            </button>
+          </div>
+        );
+      })}
+      <div className="position-editor-actions">
+        <button type="button" className="secondary" onClick={add}>
+          添加岗位
+        </button>
       </div>
-      <Select label="岗位" name={`role_${i}`} list={roles} value={p.role} />
-      <Field
-        label="技能要求（用逗号分隔）"
-        name={`skills_${i}`}
-        value={p.skills.join(",")}
-        required
-      />
-      <Field
-        label="招募人数"
-        name={`count_${i}`}
-        value={p.count}
-        type="number"
-        min="0"
-        max="20"
-        required
-      />
+      <p className={`capacity-hint${error ? " over" : ""}`} role="status">
+        {capacityHint(items, liveTarget)}
+      </p>
+      {error && (
+        <p className="capacity-error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
-  ));
+  );
 }

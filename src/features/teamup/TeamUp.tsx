@@ -4,15 +4,30 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type ReactNode,
 } from "react";
 import {
   command,
   loadScreen,
+  loadTalents,
   configureService,
   type ServiceConfig,
 } from "./services/service";
+import {
+  readPositionsFromForm,
+  validatePositionCapacity,
+} from "./services/position-capacity";
+import { canRecruit, todayInShanghai } from "./services/recruitment";
+import {
+  invitationBlock,
+  invitationBlockMessage,
+  invitableTeams,
+  openPositions,
+  teamRemainingSlots,
+  type InvitationBlock,
+} from "./services/invitation";
 import type {
   Screen,
   Team,
@@ -22,6 +37,7 @@ import type {
   RequestStatus,
   TeamRequest,
   Position,
+  Person,
 } from "./types";
 import {
   categories,
@@ -41,7 +57,6 @@ import {
   MemberAvatar,
   AIInsight,
   StepProgress,
-  TalentCard,
   MessageCard,
   BottomNavigation,
 } from "./components";
@@ -68,13 +83,79 @@ const tabs: [MessageTab, string][] = [
 function navigate(path: string) {
   window.location.hash = path;
 }
+/**
+ * Login may return only to a local team detail page. Reject absolute URLs,
+ * protocol-relative paths, backslashes and any non-detail route so the hash
+ * cannot be used as an open redirect or a login-loop target.
+ */
+function safeTeamReturnPath(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw, window.location.origin);
+    if (url.origin !== window.location.origin) return null;
+    if (url.search || url.hash) return null;
+    if (!/^\/teams\/[A-Za-z0-9_-]+$/.test(url.pathname)) return null;
+    return url.pathname;
+  } catch {
+    return null;
+  }
+}
+
+// ── Hydration-safe service mode store ────────────────────────────────────
+// localStorage is a browser-only external store. useSyncExternalStore gives
+// every client the same server snapshot on first render, then swaps in the
+// persisted value after hydration — no mismatch, no suppressHydrationWarning.
+const MODE_STORAGE_KEY = "teamup-service-config";
+const modeListeners = new Set<() => void>();
+function subscribeMode(listener: () => void) {
+  modeListeners.add(listener);
+  return () => modeListeners.delete(listener);
+}
+function readStoredMode(): ServiceConfig["mode"] {
+  try {
+    const raw = localStorage.getItem(MODE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as ServiceConfig;
+      if (
+        parsed.mode === "mock" ||
+        parsed.mode === "api" ||
+        parsed.mode === "supabase"
+      ) {
+        return parsed.mode;
+      }
+    }
+  } catch {
+    // ignore missing/unavailable storage or malformed config
+  }
+  return "mock";
+}
+function getModeServerSnapshot(): ServiceConfig["mode"] {
+  return "mock";
+}
+function setStoredMode(next: ServiceConfig["mode"]) {
+  try {
+    localStorage.setItem(MODE_STORAGE_KEY, JSON.stringify({ mode: next }));
+  } catch {
+    // storage disabled — value still applies for this session via listeners
+  }
+  modeListeners.forEach((listener) => listener());
+}
+
 export default function TeamUp() {
   const [path, setPath] = useState("/"),
     [data, setData] = useState<Screen | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState(""),
+    [authError, setAuthError] = useState("");
+  // Hydration-safe: first render (server + client) always uses "mock", then
+  // useSyncExternalStore swaps in the persisted value after mount.
+  const mode = useSyncExternalStore(
+    subscribeMode,
+    readStoredMode,
+    getModeServerSnapshot,
+  );
   const [revision, setRevision] = useState(0),
     [editing, setEditing] = useState(false),
     [register, setRegister] = useState(false),
@@ -84,7 +165,9 @@ export default function TeamUp() {
     [filterApplied, setFilterApplied] = useState(false),
     [joined, setJoined] = useState(false),
     [manageId, setManageId] = useState(""),
-    [manageAI, setManageAI] = useState(false),
+    [showTalents, setShowTalents] = useState(false),
+    [talents, setTalents] = useState<Person[] | null>(null),
+    [talentsError, setTalentsError] = useState(""),
     [messageTab, setMessageTab] = useState<MessageTab>("applications"),
     [step, setStep] = useState(0),
     [draft, setDraft] = useState<Draft>(fresh()),
@@ -95,16 +178,24 @@ export default function TeamUp() {
     [confirm, setConfirm] = useState<{
       request: TeamRequest;
       status: RequestStatus;
-    } | null>(null);
+    } | null>(null),
+    [leavingTeam, setLeavingTeam] = useState<Team | null>(null),
+    [returnTo, setReturnTo] = useState<string | null>(null);
   const main = useRef<HTMLElement>(null),
     dialog = useRef<HTMLElement>(null),
     focusBefore = useRef<HTMLElement | null>(null);
   const refresh = () => setRevision((x) => x + 1);
   useEffect(() => {
     const onHash = () => {
-      setPath(location.hash.slice(1) || "/");
+      const raw = location.hash.slice(1) || "/";
+      const [route, query = ""] = raw.split("?");
+      setPath(route || "/");
+      setReturnTo(
+        safeTeamReturnPath(new URLSearchParams(query).get("returnTo")),
+      );
       setRequest(null);
       setConfirm(null);
+      setLeavingTeam(null);
       main.current?.scrollTo(0, 0);
     };
     onHash();
@@ -117,11 +208,13 @@ export default function TeamUp() {
       if (controller.signal.aborted) return;
       setLoading(true);
       setError("");
+      // Drop any screen from a previous mode/session so a stale Mock identity
+      // can never be shown while connected to the real database.
+      setData(null);
       try {
         const value = localStorage.getItem("teamup-service-config");
-        configureService(
-          value ? (JSON.parse(value) as ServiceConfig) : { mode: "mock" },
-        );
+        const stored = value ? (JSON.parse(value) as ServiceConfig) : {};
+        configureService({ ...stored, mode });
         const screen = await loadScreen(
           { path, ai, need, manageId, messageTab },
           controller.signal,
@@ -138,7 +231,33 @@ export default function TeamUp() {
       }
     });
     return () => controller.abort();
-  }, [path, ai, need, manageId, messageTab, revision]);
+  }, [path, ai, need, manageId, messageTab, revision, mode]);
+  // "找人才" is a plain directory, loaded on demand for the selected team.
+  // Kept out of the main screen effect so switching tabs never re-reads all
+  // six tables or drops the current selection. State updates happen inside
+  // the promise callbacks (never synchronously in the effect body).
+  const talentViewerId = data?.user?.id;
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.resolve().then(async () => {
+      if (controller.signal.aborted) return;
+      if (!showTalents || !manageId || !talentViewerId) {
+        setTalents(null);
+        setTalentsError("");
+        return;
+      }
+      setTalents(null);
+      setTalentsError("");
+      try {
+        const list = await loadTalents(manageId, controller.signal);
+        if (!controller.signal.aborted) setTalents(list);
+      } catch (e) {
+        if (!controller.signal.aborted)
+          setTalentsError(e instanceof Error ? e.message : "加载人才失败");
+      }
+    });
+    return () => controller.abort();
+  }, [showTalents, manageId, talentViewerId, revision, mode]);
   useEffect(() => {
     main.current?.scrollTo(0, 0);
   }, [path, step]);
@@ -150,9 +269,10 @@ export default function TeamUp() {
   const close = useCallback(() => {
     setRequest(null);
     setConfirm(null);
+    setLeavingTeam(null);
   }, []);
   useEffect(() => {
-    if (!request && !confirm) return;
+    if (!request && !confirm && !leavingTeam) return;
     focusBefore.current = document.activeElement as HTMLElement;
     document.body.classList.add("dialog-open");
     const root = dialog.current;
@@ -184,7 +304,7 @@ export default function TeamUp() {
       document.body.classList.remove("dialog-open");
       focusBefore.current?.focus();
     };
-  }, [request, confirm, busy, close]);
+  }, [request, confirm, leavingTeam, busy, close]);
   async function run(work: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
@@ -209,7 +329,12 @@ export default function TeamUp() {
     });
   function openRequest(type: "application" | "invitation", targetId: string) {
     if (!user) {
-      location.hash = "/auth";
+      // Keep the team-detail context through the login round trip; anything
+      // else falls back to the current behaviour (login → profile).
+      const back = path.startsWith("/teams/")
+        ? `?returnTo=${encodeURIComponent(path)}`
+        : "";
+      location.hash = `/auth${back}`;
       return;
     }
     setRequest({ type, targetId });
@@ -224,11 +349,6 @@ export default function TeamUp() {
   const text = (f: FormData, k: string) => String(f.get(k) || "");
   const team = data?.teams.find((t) => t.id === manageId);
   const person = (id: string) => data?.people.find((p) => p.id === id);
-  const canRecruit = (t: Team) =>
-    t.status === "招募中" &&
-    t.deadline >= new Date().toISOString().slice(0, 10) &&
-    t.memberCount < t.target &&
-    t.positions.some((p) => p.count > 0);
   const memberList = (t: Team) => (
     <>
       {!user ? (
@@ -283,7 +403,11 @@ export default function TeamUp() {
             skills,
             hours: Number(f.get("hours")),
             cross: f.has("cross"),
-            online: f.has("online"),
+            collaborationModes: [
+              f.has("collab-online") ? "线上协作" : null,
+              f.has("collab-offline") ? "线下协作" : null,
+              f.has("collab-hybrid") ? "混合协作" : null,
+            ].filter(Boolean) as string[],
             invitations: f.has("invitations"),
           } as Profile,
         });
@@ -356,18 +480,36 @@ export default function TeamUp() {
         />
         <Select label="参赛目标" name="goal" list={goals} value={p.goal} />
       </div>
-      {(["cross", "online", "invitations"] as const).map((k, i) => (
-        <label className="check" key={k}>
-          <input name={k} type="checkbox" defaultChecked={p[k]} />
-          {["接受跨校组队", "接受线上协作", "接收组队邀请"][i]}
-        </label>
-      ))}
+      <label className="check">
+        <input name="cross" type="checkbox" defaultChecked={p.cross} />
+        接受跨校组队
+      </label>
+      <div className="form-grid" style={{gridColumn: "1 / -1"}}>
+        <p style={{margin: 0, fontWeight: 600}}>可接受的协作方式</p>
+        {["线上协作","线下协作","混合协作"].map((mode, i) => (
+          <label className="check" key={mode}>
+            <input
+              name={["collab-online","collab-offline","collab-hybrid"][i]}
+              type="checkbox"
+              defaultChecked={p.collaborationModes?.includes(mode)}
+            />
+            {mode}
+          </label>
+        ))}
+      </div>
+      <label className="check">
+        <input name="invitations" type="checkbox" defaultChecked={p.invitations} />
+        接收组队邀请
+      </label>
+      <p className="muted">
+        未勾选时，队长无法向你发送组队邀请；取消勾选后，待处理的邀请也可能被判定为失效。
+      </p>
       <button className="primary" disabled={busy}>
         保存档案
       </button>
     </form>
   );
-  function commonFields(t: Draft | Team) {
+  function commonFields(t: Draft | Team, targetLocked = false) {
     return (
       <div className="form-grid">
         {"competitionName" in t && (
@@ -401,9 +543,17 @@ export default function TeamUp() {
           type="number"
           min="2"
           max="20"
+          step="1"
           value={t.target}
           required
+          disabled={targetLocked || undefined}
         />
+        {targetLocked && (
+          <>
+            <input type="hidden" name="target" value={t.target} />
+            <p className="muted">目标人数暂不支持在线修改</p>
+          </>
+        )}
         <Select label="参赛目标" name="goal" list={goals} value={t.goal} />
         <Field
           label="每周投入时间（小时）"
@@ -427,7 +577,7 @@ export default function TeamUp() {
           value={t.deadline}
           min={
             "competitionName" in t
-              ? new Date().toISOString().slice(0, 10)
+              ? todayInShanghai()
               : undefined
           }
           required
@@ -436,15 +586,7 @@ export default function TeamUp() {
     );
   }
   function positionsFrom(f: FormData, ps: Position[]) {
-    return ps.map((p, i) => ({
-      ...p,
-      role: text(f, `role_${i}`),
-      skills: text(f, `skills_${i}`)
-        .split(/[,，]/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-      count: Number(f.get(`count_${i}`)),
-    }));
+    return readPositionsFromForm(f, ps);
   }
   let content: ReactNode;
   if (!data) content = null;
@@ -529,19 +671,37 @@ export default function TeamUp() {
           </div>
           <form
             id="auth-form"
-            onSubmit={onForm(async (f) => {
-              await command("auth", {
-                email: text(f, "email"),
-                password: text(f, "password"),
-                register,
-              });
-              setDraft(fresh());
-              setStep(0);
-              setEditing(register);
-              navigate("/profile");
-              refresh();
-              setNotice(register ? "注册成功，请完善档案" : "登录成功");
-            })}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (busy) return;
+              const f = new FormData(e.currentTarget);
+              setAuthError("");
+              setBusy(true);
+              void (async () => {
+                try {
+                  await command("auth", {
+                    email: text(f, "email"),
+                    password: text(f, "password"),
+                    register,
+                  });
+                  setDraft(fresh());
+                  setStep(0);
+                  setEditing(register);
+                  navigate(returnTo || "/profile");
+                  setReturnTo(null);
+                  refresh();
+                  setNotice(register ? "注册成功，请完善档案" : "登录成功");
+                } catch (err) {
+                  // Keep the reason on the form so the user can act on it
+                  // (e.g. confirm the email before signing in).
+                  setAuthError(
+                    err instanceof Error ? err.message : "登录失败，请重试",
+                  );
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
           >
             <h2>{register ? "注册账号" : "邮箱登录"}</h2>
             <Field label="邮箱" name="email" type="email" required />
@@ -552,9 +712,25 @@ export default function TeamUp() {
               minLength={6}
               required
             />
+            {authError && (
+              <p className="auth-error" role="alert">
+                {authError}
+              </p>
+            )}
             <button className="primary" disabled={busy}>
-              {register ? "注册" : "登录"}
+              {busy
+                ? register
+                  ? "注册中…"
+                  : "登录中…"
+                : register
+                  ? "注册"
+                  : "登录"}
             </button>
+            {!data.demo && (
+              <p className="muted auth-hint">
+                注册后请先到邮箱完成验证，再回到「邮箱登录」使用同一邮箱和密码登录。
+              </p>
+            )}
           </form>
           {data.demo && (
             <>
@@ -567,7 +743,8 @@ export default function TeamUp() {
                   disabled={busy}
                   onClick={() => {
                     void switchUser(a.id);
-                    navigate("/profile");
+                    navigate(returnTo || "/profile");
+                    setReturnTo(null);
                   }}
                 >
                   {a.name} · {a.school}
@@ -598,6 +775,9 @@ export default function TeamUp() {
       </>
     );
   else if (path === "/teams") {
+    // Supabase mode has no real matching algorithm; keep the entry only for
+    // Mock/API demo modes and always leave keyword/filter search available.
+    const showAi = ai && mode !== "supabase";
     let teams = data.teams.filter(
       (t) =>
         (!filters.q ||
@@ -612,7 +792,7 @@ export default function TeamUp() {
           t.positions.some((p) => p.skills.includes(filters.skill))) &&
         (!filters.goal || t.goal === filters.goal),
     );
-    if (ai)
+    if (showAi)
       teams = [...data.teams].sort(
         (a, b) =>
           (data.matches[b.id]?.score || 0) - (data.matches[a.id]?.score || 0),
@@ -625,14 +805,16 @@ export default function TeamUp() {
           </a>
         </Title>
         <div className="tabs">
-          <button className={!ai ? "active" : ""} onClick={() => setAi(false)}>
+          <button className={!showAi ? "active" : ""} onClick={() => setAi(false)}>
             全部队伍
           </button>
-          <button className={ai ? "active" : ""} onClick={() => setAi(true)}>
-            AI 为我推荐
-          </button>
+          {mode !== "supabase" && (
+            <button className={showAi ? "active" : ""} onClick={() => setAi(true)}>
+              AI 为我推荐
+            </button>
+          )}
         </div>
-        {ai ? (
+        {showAi ? (
           <div className="ai-banner">
             <h3>
               AI 队伍推荐 {data.demo && <span className="tag">模拟结果</span>}
@@ -739,7 +921,7 @@ export default function TeamUp() {
           {filterApplied && !ai ? "筛选已应用 · " : ""}找到 {teams.length}{" "}
           支队伍
         </p>
-        {ai && !user ? (
+        {showAi && !user ? (
           <LoginRequired />
         ) : teams.length ? (
           <div className="grid three">
@@ -748,7 +930,7 @@ export default function TeamUp() {
                 key={t.id}
                 team={t}
                 people={data.people}
-                match={ai ? data.matches[t.id] : undefined}
+                match={showAi ? data.matches[t.id] : undefined}
                 viewer={user?.profile}
                 need={need}
               />
@@ -864,10 +1046,20 @@ export default function TeamUp() {
                 d.positions = d.analysis.positions;
               }
               if (step === 4) {
-                d.positions = positionsFrom(f, d.positions);
+                d.positions = positionsFrom(f, d.positions).map((p) => ({
+                  ...p,
+                  // In the wizard `count` is the planned headcount entered by
+                  // the captain; keep the two fields consistent before publish.
+                  totalCount: p.count,
+                }));
+                const capacityError = validatePositionCapacity(
+                  d.positions,
+                  d.target,
+                );
+                if (capacityError) throw Error(capacityError);
                 await command("publish", { draft: d });
                 setManageId("");
-                setManageAI(false);
+                setShowTalents(false);
                 setJoined(false);
                 setDraft(fresh(user.id));
                 setStep(0);
@@ -910,11 +1102,18 @@ export default function TeamUp() {
                     placeholder="例如：已有产品设计成员，还需要前端开发和算法开发。"
                   />
                 </label>
-                {data.demo && <p className="muted">AI 需求解析为模拟结果。</p>}
+                {(data.demo || mode === "supabase" || draft.analysis?.demo) && (
+                  <p className="muted">AI 需求解析 · 模拟结果</p>
+                )}
               </>
             ) : step === 3 ? (
               <>
-                <AIInsight title="AI 需求解析" demo={draft.analysis?.demo}>
+                <AIInsight
+                  title="AI 需求解析"
+                  demo={
+                    data.demo || mode === "supabase" || !!draft.analysis?.demo
+                  }
+                >
                   <h3>已有能力</h3>
                   <p>
                     {draft.analysis?.existing.join("、") || "尚无已填写的技能"}
@@ -932,7 +1131,11 @@ export default function TeamUp() {
                   {draft.name} · {draft.competitionName}
                 </h3>
                 <p>{draft.intro}</p>
-                <PositionEditor positions={draft.positions} />
+                <p className="muted">
+                  可添加多个岗位，每个岗位独立设置名称、技能和人数。无需招募的岗位填
+                  0；所有岗位人数合计不能超过目标人数减 1（队长占 1 人）。
+                </p>
+                <PositionEditor positions={draft.positions} target={draft.target} />
               </>
             )}
             <div className="actions">
@@ -1002,7 +1205,7 @@ export default function TeamUp() {
                 }
                 onClick={() => {
                   setManageId(t.id === manageId ? "" : t.id);
-                  setManageAI(false);
+                  setShowTalents(false);
                 }}
               >
                 <span>{t.name}</span>
@@ -1039,116 +1242,145 @@ export default function TeamUp() {
             {team.captainId === user.id ? (
               <>
                 <div className="tabs">
-                  <button onClick={() => setManageAI(false)}>
+                  <button
+                    className={!showTalents ? "active" : ""}
+                    onClick={() => setShowTalents(false)}
+                  >
                     队伍信息与招募岗位
                   </button>
-                  <button onClick={() => setManageAI(true)}>
-                    AI 诊断与人才推荐
+                  <button
+                    className={showTalents ? "active" : ""}
+                    onClick={() => setShowTalents(true)}
+                  >
+                    找人才
                   </button>
                   <a className="button" href="#/messages">
                     审核加入申请
                   </a>
                 </div>
-                {manageAI ? (
+                {showTalents ? (
                   <>
-                    <AIInsight title="团队能力诊断" demo={data.demo}>
-                      <p>
-                        已有能力：
-                        {team.members
-                          .flatMap(
-                            (m) =>
-                              person(m.userId)?.profile.skills.map(
-                                (s) => s.name,
-                              ) || [],
-                          )
-                          .join("、")}
-                      </p>
-                      <p>
-                        待招募岗位：
-                        {team.positions
-                          .filter((p) => p.count > 0)
-                          .map((p) => p.role)
-                          .join("、") || "当前没有待招募岗位"}
-                      </p>
-                      <button
-                        className="secondary"
-                        disabled={busy}
-                        onClick={refresh}
-                      >
-                        重新匹配
-                      </button>
-                    </AIInsight>
-                    <div className="grid two">
-                      {Object.entries(data.matches)
-                        .sort((a, b) => b[1].score - a[1].score)
-                        .map(([id, m]) => {
-                          const p = person(id);
-                          return (
-                            p && (
-                              <TalentCard
-                                key={id}
-                                person={p}
-                                team={team}
-                                match={m}
-                              />
-                            )
-                          );
-                        })}
-                    </div>
+                    <p className="muted">
+                      这里列出已开启「接收组队邀请」、且尚未加入本队伍的人才。
+                      查看档案后可向对方发出组队邀请。
+                    </p>
+                    {talentsError ? (
+                      <p role="alert">{talentsError}</p>
+                    ) : !talents ? (
+                      <p role="status">正在加载人才…</p>
+                    ) : talents.length ? (
+                      <div className="grid two">
+                        {talents.map((p) => (
+                          <article className="card" key={p.id}>
+                            <div className="person">
+                              <span className="avatar">
+                                {p.profile.name[0]}
+                              </span>
+                              <div>
+                                <h3>{p.profile.name}</h3>
+                                <p className="muted">
+                                  {p.profile.school} · {p.profile.grade}
+                                </p>
+                                <p className="muted">{p.profile.major}</p>
+                              </div>
+                            </div>
+                            <div className="tags">
+                              {p.profile.skills.length ? (
+                                p.profile.skills.map((s) => (
+                                  <span key={s.name} className="tag">
+                                    {s.name}
+                                    {s.level ? ` · ${s.level}` : ""}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="muted">暂未填写技能</span>
+                              )}
+                            </div>
+                            <a
+                              className="button secondary"
+                              href={`#/talent/${p.id}`}
+                            >
+                              查看档案
+                            </a>
+                          </article>
+                        ))}
+                      </div>
+                    ) : (
+                      <Empty>
+                        暂无可邀请的人才。请稍后再来，或让其他用户在个人档案中开启「接收组队邀请」。
+                      </Empty>
+                    )}
                   </>
                 ) : (
                   <form
                     id="team-edit"
-                    key={team.id + revision}
+                    // Remount after a save when the persisted positions change,
+                    // so just-added/deleted rows are reflected immediately
+                    // instead of waiting for a full page reload.
+                    key={`${team.id}-${revision}-${team.positions
+                      .map((p) => `${p.id}:${p.role}:${p.count}:${p.totalCount}`)
+                      .join("|")}`}
                     onSubmit={onForm(async (f) => {
+                      const target = Number(f.get("target"));
+                      const positions = positionsFrom(f, team.positions);
+                      const capacityError = validatePositionCapacity(
+                        positions,
+                        target,
+                        // An established team may have zero open seats left.
+                        { requireOpenPosition: false },
+                      );
+                      if (capacityError) throw Error(capacityError);
+                      const patch = {
+                        ...Object.fromEntries(f),
+                        target,
+                        hours: Number(f.get("hours")),
+                        positions,
+                      } as Partial<Team> & Record<string, unknown>;
+                      for (const key of Object.keys(patch)) {
+                        if (
+                          key === "position_count" ||
+                          /^(position_id_|role_|skills_|count_)/.test(key)
+                        )
+                          delete patch[key];
+                      }
                       await command("updateTeam", {
                         id: team.id,
-                        patch: {
-                          ...Object.fromEntries(f),
-                          target: Number(f.get("target")),
-                          hours: Number(f.get("hours")),
-                          positions: positionsFrom(f, team.positions),
-                        } as Partial<Team>,
+                        patch: patch as Partial<Team>,
                       });
                       refresh();
                       setNotice("修改已保存");
                     })}
                   >
-                    {commonFields(team)}
-                    <Select
-                      label="招募状态"
-                      name="status"
-                      list={["招募中", "暂停招募", "已结束"]}
-                      value={team.status}
-                    />
+                    {commonFields(team, mode === "supabase")}
+                    <label>
+                      招募状态
+                      <select
+                        name="status"
+                        defaultValue={team.status}
+                        onChange={(e) => {
+                          if (
+                            e.target.value === "已结束" &&
+                            team.status !== "已结束" &&
+                            !window.confirm(
+                              "确认将招募状态改为「已结束」？保存后队伍将不再接受新的申请和邀请。",
+                            )
+                          )
+                            e.target.value = team.status;
+                        }}
+                      >
+                        {["招募中", "暂停招募", "已结束"].map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                     <h3>招募岗位管理</h3>
-                    <PositionEditor positions={team.positions} />
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        void run(async () => {
-                          await command("updateTeam", {
-                            id: team.id,
-                            patch: {
-                              positions: [
-                                ...team.positions,
-                                {
-                                  id: crypto.randomUUID(),
-                                  role: roles[0],
-                                  skills: ["JavaScript"],
-                                  count: 0,
-                                },
-                              ],
-                            },
-                          });
-                          refresh();
-                        })
-                      }
-                    >
-                      添加岗位
-                    </button>
+                    <PositionEditor
+                      positions={team.positions}
+                      target={team.target}
+                      requireOpenPosition={false}
+                    />
                     <button className="primary" disabled={busy}>
                       保存修改
                     </button>
@@ -1156,7 +1388,20 @@ export default function TeamUp() {
                 )}
               </>
             ) : (
-              <p className="muted">队伍信息由队长管理。</p>
+              <>
+                <p className="muted">队伍信息由队长管理。</p>
+                {team.members.some((m) => m.userId === user.id) && (
+                  <div className="actions">
+                    <button
+                      className="secondary leave-team"
+                      disabled={busy}
+                      onClick={() => setLeavingTeam(team)}
+                    >
+                      退出队伍
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
@@ -1164,6 +1409,12 @@ export default function TeamUp() {
     );
   } else if (path.startsWith("/talent/")) {
     const p = person(path.split("/")[2]);
+    const isSelf = !!user && p?.id === user.id;
+    // Mirror create_request() preconditions so the entry explains itself
+    // instead of failing with a raw RPC error after the click.
+    const block = user
+      ? invitationBlock(data.teams, user.id)
+      : "no-team";
     content = !user ? (
       <LoginRequired />
     ) : !p ? (
@@ -1171,13 +1422,20 @@ export default function TeamUp() {
     ) : (
       <>
         <Title name="个人能力档案">
-          <button
-            className="primary"
-            onClick={() => openRequest("invitation", p.id)}
-          >
-            邀请组队
-          </button>
+          {!isSelf && (
+            <button
+              className="primary"
+              disabled={busy || block !== null}
+              title={invitationBlockMessage(block) || "向这位人才发送组队邀请"}
+              onClick={() => openRequest("invitation", p.id)}
+            >
+              邀请组队
+            </button>
+          )}
         </Title>
+        {!isSelf && block !== null && (
+          <p className="muted">{invitationBlockMessage(block)}</p>
+        )}
         <div className="card">
           <ProfileView profile={p.profile} />
         </div>
@@ -1313,10 +1571,27 @@ export default function TeamUp() {
           <a className="logo" href="#/" aria-label="teamup">
             <span aria-hidden="true">t</span>teamup
           </a>
+          <button
+            className="quiet"
+            disabled={busy || loading}
+            title="切换演示数据与真实 Supabase 数据库"
+            onClick={() => {
+              const next: ServiceConfig["mode"] =
+                mode === "supabase" ? "mock" : "supabase";
+              setStoredMode(next);
+              setNotice(
+                next === "supabase"
+                  ? "已切换到真实 Supabase 数据库"
+                  : "已切换到演示数据",
+              );
+            }}
+          >
+            {mode === "supabase" ? "真实数据库" : "演示模式"}
+          </button>
           <div className="header-account">
             {user ? (
               <>
-                {data?.demo && (
+                {data?.demo ? (
                   <select
                     aria-label="切换测试账号"
                     value={user.id}
@@ -1329,6 +1604,10 @@ export default function TeamUp() {
                       </option>
                     ))}
                   </select>
+                ) : (
+                  <span className="account-name" title={user.email || user.id}>
+                    {user.profile.name || user.email || "已登录"}
+                  </span>
                 )}
                 <button
                   className="quiet"
@@ -1369,7 +1648,7 @@ export default function TeamUp() {
         <BottomNavigation path={path} unread={unread} />
       </div>
       <div id="modal">
-        {(request || confirm) && (
+        {(request || confirm || leavingTeam) && (
           <div className="overlay">
             <section
               ref={dialog}
@@ -1377,14 +1656,80 @@ export default function TeamUp() {
               role="dialog"
               aria-modal="true"
               aria-label={
-                confirm
-                  ? "确认处理请求"
-                  : request?.type === "application"
-                    ? "申请加入"
-                    : "组队邀请"
+                leavingTeam
+                  ? "退出队伍确认"
+                  : confirm
+                    ? "确认处理请求"
+                    : request?.type === "application"
+                      ? "申请加入"
+                      : "组队邀请"
               }
             >
-              {request ? (
+              {leavingTeam ? (
+                <>
+                  <div className="row">
+                    <h2>确认退出「{leavingTeam.name}」？</h2>
+                    <button
+                      className="icon"
+                      aria-label="关闭"
+                      disabled={busy}
+                      onClick={close}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <dl className="match-facts">
+                    <div>
+                      <dt>队伍</dt>
+                      <dd>{leavingTeam.name}</dd>
+                    </div>
+                    <div>
+                      <dt>当前成员</dt>
+                      <dd>
+                        {leavingTeam.memberCount}/{leavingTeam.target} 人
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>我的岗位</dt>
+                      <dd>
+                        {leavingTeam.members.find(
+                          (m) => m.userId === user?.id,
+                        )?.role || "普通成员"}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="muted confirm-consequence">
+                    确认后立即退出，不需要队长审批。你将不再是该队伍成员，对应岗位的剩余名额恢复 1
+                    人；其他成员、队伍和岗位不受影响。队伍中与你相关的待处理申请或邀请会被标记为「已失效」，不会被事后接受而把你重新加入；已接受、已拒绝等历史记录保留。
+                  </p>
+                  <div className="actions">
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={close}
+                    >
+                      取消
+                    </button>
+                    <button
+                      className="primary leave-team"
+                      data-action="confirm-leave"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          const name = leavingTeam.name;
+                          await command("leave", { teamId: leavingTeam.id });
+                          close();
+                          setManageId("");
+                          refresh();
+                          setNotice(`已退出「${name}」`);
+                        })
+                      }
+                    >
+                      确认退出
+                    </button>
+                  </div>
+                </>
+              ) : request ? (
                 <RequestForm
                   request={request}
                   close={close}
@@ -1521,6 +1866,8 @@ function RequestForm({
 }) {
   const [teams, setTeams] = useState<Team[] | null>(null),
     [teamId, setTeamId] = useState(""),
+    [positionId, setPositionId] = useState(""),
+    [block, setBlock] = useState<InvitationBlock | null>(null),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -1536,14 +1883,20 @@ function RequestForm({
     )
       .then((s) => {
         if (c.signal.aborted) return;
-        const list = s.teams.filter(
-          (t) =>
-            (request.type === "application" || t.captainId === s.user?.id) &&
-            t.status === "招募中" &&
-            t.positions.some((p) => p.count > 0),
-        );
+        // Both paths reuse the shared recruitment checks so the entry and the
+        // modal never disagree, and both use Asia/Shanghai's calendar date.
+        const list =
+          request.type === "application"
+            ? s.teams.filter((t) => canRecruit(t))
+            : invitableTeams(s.teams, s.user?.id);
         setTeams(list);
+        setBlock(
+          request.type === "invitation"
+            ? invitationBlock(s.teams, s.user?.id)
+            : null,
+        );
         setTeamId(list[0]?.id || "");
+        setPositionId(list[0] ? openPositions(list[0])[0]?.id || "" : "");
         setError("");
       })
       .catch((e) => {
@@ -1551,6 +1904,9 @@ function RequestForm({
       });
     return () => c.abort();
   }, [request, retry]);
+  const selected = teams?.find((t) => t.id === teamId);
+  const positions = selected ? openPositions(selected) : [];
+  const current = positions.find((p) => p.id === positionId);
   return (
     <form id="request-form" onSubmit={submit}>
       <div className="row">
@@ -1575,7 +1931,11 @@ function RequestForm({
       ) : !teams ? (
         <p role="status">正在加载…</p>
       ) : !teams.length ? (
-        <Empty>你还没有可邀请成员的队伍，请先创建队伍或开放招募岗位</Empty>
+        <Empty>
+          {request.type === "application"
+            ? "该队伍暂无开放且仍有名额的招募岗位"
+            : invitationBlockMessage(block) || "暂无可邀请成员的队伍"}
+        </Empty>
       ) : (
         <>
           <label>
@@ -1584,11 +1944,18 @@ function RequestForm({
               name="teamId"
               id="request-team"
               value={teamId}
-              onChange={(e) => setTeamId(e.target.value)}
+              onChange={(e) => {
+                const next = teams.find((t) => t.id === e.target.value);
+                setTeamId(e.target.value);
+                setPositionId(next ? openPositions(next)[0]?.id || "" : "");
+              }}
             >
               {teams.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
+                  {request.type === "invitation"
+                    ? ` · 剩余 ${teamRemainingSlots(t)} 个名额`
+                    : ""}
                 </option>
               ))}
             </select>
@@ -1598,19 +1965,23 @@ function RequestForm({
             <select
               name="positionId"
               id="request-position"
-              key={teamId}
+              value={positionId}
+              onChange={(e) => setPositionId(e.target.value)}
               required
             >
-              {teams
-                .find((t) => t.id === teamId)
-                ?.positions.filter((p) => p.count > 0)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.role} · 剩余 {p.count} 人
-                  </option>
-                ))}
+              {positions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.role} · 剩余 {p.count} 人
+                </option>
+              ))}
             </select>
           </label>
+          {selected && (
+            <p className="muted" data-testid="request-capacity">
+              队伍剩余名额 {teamRemainingSlots(selected)} 人 ·{" "}
+              {current ? `${current.role}剩余 ${current.count} 人` : "请选择岗位"}
+            </p>
+          )}
           <label>
             {request.type === "application" ? "申请" : "邀请"}留言
             <textarea name="message" required maxLength={1000} />
