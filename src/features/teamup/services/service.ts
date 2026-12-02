@@ -3,8 +3,14 @@ import {
   splitProfile,
   type SixTablePayload,
 } from "./six-table-adapter";
-import { messageRevision } from "../mock/message-read.js";
 import { api } from "../mock/api.js";
+import {
+  loadSupabaseScreen,
+  loadSupabaseTalents,
+  runSupabaseCommand,
+} from "./supabase-service";
+import { filterTalents } from "./talents";
+import { deadlineIsActive, todayInShanghai } from "./recruitment";
 import type {
   Commands,
   Results,
@@ -24,7 +30,7 @@ export interface Endpoint {
   method: "GET" | "POST" | "PATCH";
 }
 export interface ServiceConfig {
-  mode: "mock" | "api";
+  mode: "mock" | "api" | "supabase";
   responseFormat?: "screen" | "six-tables";
   mockAI?: boolean;
   endpoints?: Partial<Record<keyof Commands | "screen", Endpoint>>;
@@ -88,7 +94,7 @@ const preferences = [
   "hours",
   "goal",
   "cross",
-  "online",
+  "collaborationModes",
   "invitations",
 ] as const;
 function publicPerson(u: { id: string; profile: Profile }): Person {
@@ -114,6 +120,8 @@ export async function loadScreen(
 ): Promise<Screen> {
   await Promise.resolve();
   if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  if (configuration.mode === "supabase")
+    return loadSupabaseScreen(query, signal);
   if (configuration.mode === "api") {
     if (query.path === "/messages" && configuration.endpoints?.markRead)
       await remote(
@@ -150,17 +158,10 @@ export async function loadScreen(
   }
   const db = api.read() as {
     users: SessionUser[];
-    teams: (Team & { competitionId?: string })[];
-    competitions: { id: string; name: string; category: string }[];
+    teams: Team[];
     requests: TeamRequest[];
-    messageReads?: Record<string, Record<string, string>>;
   };
-  const rawTeams = db.teams.map((t) => ({
-    ...t,
-    competition:
-      t.competition || db.competitions.find((c) => c.id === t.competitionId),
-  }));
-  let teams = rawTeams.map((t) => adaptTeam(t as unknown as Team));
+  let teams = db.teams.map((t) => adaptTeam(t));
   if (query.path === "/")
     teams = teams.filter((t) => t.status === "招募中").slice(0, 3);
   if (query.path.startsWith("/teams/"))
@@ -173,26 +174,28 @@ export async function loadScreen(
             t.members.some((m) => m.userId === user.id),
         )
       : [];
-  if (query.path === "/teams")
+  if (query.path === "/teams") {
+    const today = todayInShanghai();
     teams = teams.filter(
       (t) =>
         t.status === "招募中" &&
-        t.deadline >= new Date().toISOString().slice(0, 10) &&
+        deadlineIsActive(t.deadline, today) &&
         (!query.ai ||
           api.matchesNeed(
-            rawTeams.find((r) => r.id === t.id),
+            db.teams.find((r) => r.id === t.id),
             query.need || "",
           )),
     );
+  }
   const matches: Record<string, Match> = {};
   if (user && query.ai)
     for (const t of teams)
       matches[t.id] = api.match(
-        rawTeams.find((r) => r.id === t.id),
+        db.teams.find((r) => r.id === t.id),
         user,
         query.need || "",
       ) as Match;
-  const own = rawTeams.find(
+  const own = db.teams.find(
     (t) => t.id === query.manageId && t.captainId === user?.id,
   );
   const eligible = own
@@ -235,29 +238,68 @@ export async function loadScreen(
     })),
     teams,
     people,
-    requests: requests.map((r) => ({
-      ...r,
-      eventVersion: r.eventVersion || 1,
-      fromReadVersion:
-        db.messageReads?.[r.fromId]?.[r.id] === messageRevision(r)
-          ? r.eventVersion || 1
-          : 0,
-      toReadVersion:
-        db.messageReads?.[r.toId]?.[r.id] === messageRevision(r)
-          ? r.eventVersion || 1
-          : 0,
-    })),
+    requests,
     counts: api.messageCounts() as Screen["counts"],
     matches,
     intent: api.parseNeed(query.need || ""),
     demo: true,
   };
 }
+/**
+ * Load the simple "找人才" list for a team.
+ * Supabase: a read-only SECURITY DEFINER RPC (see Migration v9) is the only
+ *           way to filter accepts_invitations under the private-preferences RLS.
+ * Mock/API: reuse the already-loaded public profiles, then apply the same
+ *           exclusions locally so demo mode shows the same behaviour.
+ */
+export async function loadTalents(
+  teamId: string,
+  signal?: AbortSignal,
+): Promise<Person[]> {
+  await Promise.resolve();
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  if (configuration.mode === "supabase")
+    return loadSupabaseTalents(teamId, signal);
+  if (configuration.mode === "mock") {
+    // Use the raw fixture users: their profile still carries `invitations`,
+    // which publicPerson() strips from the screen view model.
+    const rawUser = api.user() as SessionUser | undefined;
+    if (!rawUser) return [];
+    const db = api.read() as { users: SessionUser[]; teams: Team[] };
+    const team = db.teams.find(
+      (t) => t.id === teamId && t.captainId === rawUser.id,
+    );
+    if (!team) return [];
+    const memberIds = team.members.map((m) => m.userId);
+    const people = db.users
+      .filter(
+        (u) =>
+          u.id !== rawUser.id &&
+          !memberIds.includes(u.id) &&
+          u.profile.invitations === true,
+      )
+      .map((u) => publicPerson(u));
+    return filterTalents(people, rawUser.id, memberIds);
+  }
+  // API mode: the backend screen already applied its own eligibility rules;
+  // defensively strip self / existing members from what it returned.
+  const screen = await loadScreen(
+    { path: "/my-teams", manageId: teamId },
+    signal,
+  );
+  if (!screen.user) return [];
+  const team = screen.teams.find((t) => t.id === teamId);
+  const memberIds = team?.members.map((m) => m.userId) ?? [];
+  return filterTalents(screen.people, screen.user.id, memberIds);
+}
+
 export async function command<K extends keyof Commands>(
   operation: K,
   payload: Commands[K],
 ): Promise<Results[K]> {
   await Promise.resolve();
+  if (configuration.mode === "supabase")
+    return runSupabaseCommand(operation, payload);
   if (configuration.mode === "api") {
     if (
       operation === "analyze" &&
@@ -286,6 +328,7 @@ export async function command<K extends keyof Commands>(
                 : role === "产品设计"
                   ? ["Figma"]
                   : ["商业分析"],
+          totalCount: i === 0 ? slots - Math.min(selected.length, slots) + 1 : 1,
           count: i === 0 ? slots - Math.min(selected.length, slots) + 1 : 1,
         })),
       } as unknown as Results[K];
@@ -338,6 +381,9 @@ export async function command<K extends keyof Commands>(
     }
     case "markRead":
       api.markMessageCategoryRead((p as Commands["markRead"]).category);
+      break;
+    case "leave":
+      api.leave((p as Commands["leave"]).teamId);
       break;
   }
   return result as Results[K];

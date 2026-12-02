@@ -10,7 +10,7 @@ export interface Preferences {
   hours: number;
   goal: string;
   cross: boolean;
-  online: boolean;
+  collaborationModes: string[];
   invitations: boolean;
 }
 export interface PublicProfile {
@@ -39,6 +39,7 @@ export interface Position {
   id: string;
   role: string;
   skills: string[];
+  totalCount: number;
   count: number;
 }
 export interface Member {
@@ -115,9 +116,9 @@ export interface TeamRequest {
   message: string;
   status: RequestStatus;
   createdAt: string;
-  eventVersion: number;
-  fromReadVersion?: number;
-  toReadVersion?: number;
+  processedAt?: string;
+  fromIsRead: boolean;
+  toIsRead: boolean;
 }
 export interface Screen {
   user: SessionUser | null;
@@ -153,6 +154,7 @@ export interface Commands {
   };
   respond: { id: string; status: RequestStatus };
   markRead: { category: MessageTab };
+  leave: { teamId: string };
 }
 export interface Results {
   switchUser: void;
@@ -164,4 +166,5 @@ export interface Results {
   send: void;
   respond: string;
   markRead: void;
+  leave: void;
 }
