@@ -1653,37 +1653,6 @@ main[data-page="home"] > .hero {
   overflow: hidden;
   margin-bottom: 16px;
 }
-.vacancy-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0;
-}
-.vacancy-chips > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  font-size: 13px;
-  background: #eaf6f0;
-  color: #236b50;
-}
-.vacancy-chips > [data-tone="blue"] {
-  background: #eaf2fc;
-  color: #2e6289;
-}
-.vacancy-chips > [data-tone="violet"] {
-  background: #f1edfa;
-  color: #725599;
-}
-.vacancy-chips > [data-tone="orange"] {
-  background: #fff2e6;
-  color: #966034;
-}
-.vacancy-chips b {
-  font-size: 15px;
-}
 .info-disclosure {
   border: 1px solid #e5ece8;
   border-radius: 14px;
@@ -1802,4 +1771,23 @@ main[data-page="home"] > .hero {
 .info-disclosure summary:focus-visible {
   outline: 2px solid #07834d;
   outline-offset: -3px;
+}
+
+/* Neutral toolbar; content retains the green brand accents. */
+.app-header {
+  background: #fff;
+  color: #244738;
+  border-bottom: 1px solid #e5ece8;
+}
+.app-header .quiet {
+  background: #edf7f1;
+  color: #176441;
+}
+.app-header .header-account select,
+.app-header .account-name {
+  color: #244738;
+}
+.app-header .back {
+  color: #244738;
+  background: #f0f5f2;
 }

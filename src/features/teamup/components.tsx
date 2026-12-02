@@ -551,18 +551,6 @@ export function TeamCard({
         <a href={`#/teams/${t.id}`}>{t.name}</a>
       </h3>
       <p className="description">{t.intro}</p>
-      <div className="vacancy-chips" aria-label="招募岗位摘要">
-        {vacancies.map((p) => (
-          <span key={p.id} data-tone={roleTone(p.role)}>
-            <Icon
-              name={p.role.includes("开发") ? "code" : "briefcase"}
-              size={15}
-            />
-            {p.role}
-            <b>×{p.count}</b>
-          </span>
-        ))}
-      </div>
       <Disclosure
         title="招募详情"
         meta={`${vacancies.length} 个岗位 · ${vacancies.reduce((n, p) => n + p.count, 0)} 个空缺`}

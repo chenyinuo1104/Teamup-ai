@@ -46,7 +46,14 @@ const compactCard = page.locator(".team-card").first();
 const disclosure = compactCard.locator(".info-disclosure").first();
 assert.equal(await disclosure.getAttribute("open"), null);
 assert.equal(await compactCard.locator(".recruitment-grid").isVisible(), false);
-assert.ok(await compactCard.locator(".vacancy-chips").isVisible());
+assert.equal(await compactCard.locator(".vacancy-chips").count(), 0);
+assert.equal(await page.locator(".app-header .logo").count(), 0);
+assert.equal(
+  await page
+    .locator(".app-header")
+    .evaluate((e) => getComputedStyle(e).backgroundColor),
+  "rgb(255, 255, 255)",
+);
 await disclosure.locator("summary").focus();
 await page.keyboard.press("Enter");
 assert.equal(await compactCard.locator(".recruitment-grid").isVisible(), true);

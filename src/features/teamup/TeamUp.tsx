@@ -1593,9 +1593,6 @@ export default function TeamUp() {
               </svg>
             </button>
           )}
-          <a className="logo" href="#/" aria-label="teamup">
-            <span aria-hidden="true">t</span>teamup
-          </a>
           <button
             className="quiet"
             disabled={busy || loading}
