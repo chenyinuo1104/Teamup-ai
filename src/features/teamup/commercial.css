@@ -597,3 +597,15 @@ main[data-page="home"] > .hero { padding: 10px; border-radius: 18px; margin-bott
 .ai-unavailable h3 { font-size: 16px; color: #637b93; margin: 0 0 10px; }
 .ai-unavailable p { color: #91a0ac; font-size: 13px; line-height: 1.8; margin: 0 0 19px; }
 .ai-unavailable button { min-height: 40px; padding: 8px 16px; font-size: 13px; }
+
+/* Keep the guest message and its action in one evenly spaced card. */
+.empty.login-required {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 34px 20px 28px;
+}
+.login-required .empty-symbol { margin: 0; flex-shrink: 0; }
+.empty.login-required h3 { margin: 0; line-height: 1.6; }
+.login-required > .button { display: inline-flex; align-items: center; justify-content: center; width: min(180px,100%); min-height: 44px; margin-top: 4px; padding: 10px 18px; border-radius: 10px; font-size: 14px; }

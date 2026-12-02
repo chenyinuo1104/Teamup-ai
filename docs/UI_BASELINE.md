@@ -17,6 +17,8 @@ Preserve these accepted changes during later UI edits unless the user explicitly
 - Navigation, controls, cards, fields, status states and dialogs use the shared commercial.css design system.
 - Preserve all P0 permissions, field names, service calls, role capacity rules and existing user actions. Do not add backend requirements while polishing UI.
 
+- Guest login prompts keep the message, icon and login action inside one spaced card; the action must never sit against or overlap the card edge.
+
 ## Regression checks completed 2026-12-02
 
 Checked the static production build in the browser with mock data:

@@ -210,13 +210,11 @@ export function Empty({ children = "暂无相关内容" }: { children?: ReactNod
 }
 export function LoginRequired() {
   return (
-    <>
-      <Empty>请登录后继续</Empty>
-      <a className="button primary" href="#/auth">
-        前往登录
-        <Icon name="arrow" size={17} />
-      </a>
-    </>
+    <section className="empty login-required" aria-label="登录提示">
+      <span className="empty-symbol"><Icon name="people" size={27} /></span>
+      <h3>请登录后继续</h3>
+      <a className="button primary" href="#/auth">前往登录</a>
+    </section>
   );
 }
 export function MemberAvatar({
