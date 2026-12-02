@@ -52,6 +52,7 @@ import {
   roles,
   goals,
   Field,
+  FormSection,
   Select,
   Title,
   Empty,
@@ -427,7 +428,7 @@ export default function TeamUp() {
         setNotice("档案已保存");
       })}
     >
-      <h2>基础信息</h2>
+      <FormSection title="基础信息" icon="person">
       <div className="form-grid">
         {(["name", "school", "major"] as const).map((k, i) => (
           <Field
@@ -446,7 +447,8 @@ export default function TeamUp() {
         />
         <Field label="个人简介" name="bio" value={p.bio} />
       </div>
-      <h2>能力信息</h2>
+      </FormSection>
+      <FormSection title="能力信息" icon="code">
       <p className="muted">
         每行填写一项，例如 Figma:熟练。熟练度可填：了解、熟练、精通。
       </p>
@@ -470,7 +472,8 @@ export default function TeamUp() {
           ),
         )}
       </div>
-      <h2>参赛意向</h2>
+      </FormSection>
+      <FormSection title="参赛意向" icon="flag">
       <div className="form-grid">
         <Field label="感兴趣的比赛" name="interests" value={p.interests} />
         <Select
@@ -519,14 +522,16 @@ export default function TeamUp() {
       <p className="muted">
         未勾选时，队长无法向你发送组队邀请；取消勾选后，待处理的邀请也可能被判定为失效。
       </p>
-      <button className="primary" disabled={busy}>
+      </FormSection>
+      <div className="form-submit-bar"><button className="primary" disabled={busy}>
         保存档案
-      </button>
+      </button></div>
     </form>
   );
   function commonFields(t: Draft | Team, targetLocked = false) {
     return (
-      <div className="form-grid">
+      <div className="common-fields">
+      <FormSection title="项目资料" icon="book"><div className="form-grid">
         {"competitionName" in t && (
           <>
             <Field
@@ -552,6 +557,8 @@ export default function TeamUp() {
             key={k}
           />
         ))}
+      </div></FormSection>
+      <FormSection title="协作安排" icon="people"><div className="form-grid">
         <Field
           label="目标人数（含现有成员）"
           name="target"
@@ -593,6 +600,7 @@ export default function TeamUp() {
           min={"competitionName" in t ? todayInShanghai() : undefined}
           required
         />
+      </div></FormSection>
       </div>
     );
   }
@@ -616,8 +624,8 @@ export default function TeamUp() {
               </span>
               <div>
                 <strong>我要组队</strong>
+                <span className="entry-description">发布想法 · 招募伙伴</span>
               </div>
-              <Icon name="diagonal" className="entry-arrow" size={18} />
             </a>
             <a
               className="entry-card entry-join"
@@ -629,8 +637,8 @@ export default function TeamUp() {
               </span>
               <div>
                 <strong>我要加入</strong>
+                <span className="entry-description">发现队伍 · 找到同伴</span>
               </div>
-              <Icon name="diagonal" className="entry-arrow" size={18} />
             </a>
           </div>
         </section>
@@ -643,7 +651,7 @@ export default function TeamUp() {
             <Icon name="arrow" size={15} />
           </a>
         </div>
-        <div className="grid three home-team-grid">
+        <div className="grid three team-grid">
           {data.teams.map((t) => (
             <TeamCard key={t.id} team={t} people={data.people} />
           ))}
@@ -661,9 +669,8 @@ export default function TeamUp() {
           description={data.demo ? "演示账号密码：123456。" : undefined}
         />
         <div className="auth-brand" aria-hidden="true">
-          <span className="auth-symbol">
-            <Icon name="people" size={34} />
-          </span>
+          <span className="auth-symbol"><Icon name="people" size={28} /></span>
+          <div><strong>teamup</strong><p>让想法找到一起实现的人</p></div>
         </div>
         <div className="card narrow">
           <div className="tabs">
@@ -786,9 +793,10 @@ export default function TeamUp() {
       </>
     );
   else if (path === "/teams") {
-    // Supabase mode has no real matching algorithm; keep the entry only for
-    // Mock/API demo modes and always leave keyword/filter search available.
-    const showAi = ai && mode !== "supabase";
+    // Keep the reviewed recommendation entry in every environment. The real
+    // backend does not yet provide team matching; never substitute mock scores.
+    const showAi = ai;
+    const recommendationUnavailable = showAi && mode === "supabase";
     let teams = data.teams.filter(
       (t) =>
         (!filters.q ||
@@ -822,16 +830,21 @@ export default function TeamUp() {
           >
             全部队伍
           </button>
-          {mode !== "supabase" && (
             <button
               className={showAi ? "active" : ""}
               onClick={() => setAi(true)}
             >
               AI 为我推荐
             </button>
-          )}
         </div>
-        {showAi ? (
+        {recommendationUnavailable ? (
+          <section className="ai-unavailable" role="status">
+            <span><Icon name="spark" size={25} /></span>
+            <h3>智能推荐暂不可用</h3>
+            <p>你可以先根据比赛、岗位和技能筛选队伍。</p>
+            <button className="secondary" onClick={() => setAi(false)}>浏览全部队伍</button>
+          </section>
+        ) : showAi ? (
           <div className="ai-banner">
             <h3>
               AI 队伍推荐 {data.demo && <span className="tag">模拟结果</span>}
@@ -934,14 +947,14 @@ export default function TeamUp() {
             </form>
           </details>
         )}
-        <p className="muted result-count" role="status" aria-live="polite">
+        {!recommendationUnavailable && <p className="muted result-count" role="status" aria-live="polite">
           {filterApplied && !ai ? "筛选已应用 · " : ""}找到 {teams.length}{" "}
           支队伍
-        </p>
-        {showAi && !user ? (
+        </p>}
+        {recommendationUnavailable ? null : showAi && !user ? (
           <LoginRequired />
         ) : teams.length ? (
-          <div className="grid three">
+          <div className={`grid three team-grid${showAi ? " recommendation-grid" : ""}`}>
             {teams.map((t) => (
               <TeamCard
                 key={t.id}
@@ -979,31 +992,31 @@ export default function TeamUp() {
         </section>
         <div className="detail-layout">
           <div>
-            <div className="card">
+            <div className="card project-info-card">
               <h2>项目与比赛</h2>
-              <p>{t.competition.name}</p>
+              <div className="competition-banner">
+                <span className="competition-banner-icon"><Icon name="award" size={23} /></span>
+                <div><h3>{t.competition.name}</h3><span className="competition-category-label">{t.competition.category}</span></div>
+              </div>
               <Disclosure
                 title="项目细节与协作"
                 meta={`${t.goal} · 每周 ${t.hours} 小时`}
                 icon="flag"
               >
-                <p>{t.idea}</p>
-                <div className="facts">
-                  <div>
-                    比赛类别<b>{t.competition.category}</b>
-                  </div>
-                  <div>
-                    参赛目标<b>{t.goal}</b>
-                  </div>
-                  <div>
-                    每周投入时间<b>{t.hours} 小时</b>
-                  </div>
-                  <div>
-                    招募截止日期<b>{t.deadline}</b>
-                  </div>
+                <div className="project-direction">
+                  <div className="project-subheading"><Icon name="book" size={16} /><span>项目方向</span></div>
+                  <p>{t.idea}</p>
                 </div>
-                <h3>协作方式</h3>
-                <p>{t.collaboration}</p>
+                <dl className="project-facts">
+                  <div data-fact="category"><dt><Icon name="grid" size={17} />比赛类别</dt><dd>{t.competition.category}</dd></div>
+                  <div data-fact="goal"><dt><Icon name="flag" size={17} />参赛目标</dt><dd>{t.goal}</dd></div>
+                  <div data-fact="hours"><dt><Icon name="clock" size={17} />每周投入时间</dt><dd><strong>{t.hours}</strong><span> 小时</span></dd></div>
+                  <div data-fact="deadline"><dt><Icon name="calendar" size={17} />招募截止日期</dt><dd>{t.deadline}</dd></div>
+                </dl>
+                <div className="collaboration-row">
+                  <span className="collaboration-icon"><Icon name="people" size={19} /></span>
+                  <div><span>协作方式</span><strong>{t.collaboration}</strong></div>
+                </div>
               </Disclosure>
             </div>
             <div className="card">
@@ -1272,7 +1285,8 @@ export default function TeamUp() {
                   setShowTalents(false);
                 }}
               >
-                <span>{t.name}</span>
+                <span className="selector-team-icon"><Icon name="people" size={20} /></span>
+                <span className="selector-team-copy"><span>{t.name}</span><small>{t.memberCount}/{t.target} 位成员 · {t.status}</small></span>
                 <Icon name="chevron" size={17} />
               </button>
             ))}
@@ -1584,6 +1598,7 @@ export default function TeamUp() {
     <>
       <div id="app">
         <header className="app-header">
+          {!subpage && <a className="app-wordmark" href="#/" aria-label="teamup 首页">teamup<span /></a>}
           {subpage && (
             <button
               className="back icon"

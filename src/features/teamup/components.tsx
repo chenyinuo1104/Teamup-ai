@@ -162,9 +162,17 @@ export function Disclosure({
   children: ReactNode;
   open?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(open);
+  const root = useRef<HTMLDetailsElement>(null);
+  const collapse = () => {
+    setExpanded(false);
+    const summary = root.current?.querySelector("summary");
+    summary?.focus({ preventScroll: true });
+    summary?.scrollIntoView({ block: "nearest" });
+  };
   return (
-    <details className="info-disclosure" open={open || undefined}>
-      <summary>
+    <details className="info-disclosure" ref={root} open={expanded}>
+      <summary onClick={(event) => { event.preventDefault(); setExpanded((value) => !value); }}>
         <span className="disclosure-icon">
           <Icon name={icon} size={18} />
         </span>
@@ -178,9 +186,17 @@ export function Disclosure({
           <Icon name="chevron" size={16} />
         </span>
       </summary>
-      <div className="disclosure-body">{children}</div>
+      <div className="disclosure-body">{children}
+        {expanded && <button type="button" className="disclosure-collapse" onClick={collapse}>收起{title}<Icon name="chevron" size={14} /></button>}
+      </div>
     </details>
   );
+}
+export function FormSection({ title, icon = "book", children }: { title: string; icon?: string; children: ReactNode }) {
+  return <section className="form-section">
+    <div className="form-section-heading"><span><Icon name={icon} size={18} /></span><h2>{title}</h2></div>
+    {children}
+  </section>;
 }
 export function Empty({ children = "暂无相关内容" }: { children?: ReactNode }) {
   return (
@@ -362,52 +378,11 @@ export function AIInsight({
   );
 }
 export function MatchScore({ match: m }: { match: Match }) {
-  const radius = 33,
-    circumference = 2 * Math.PI * radius;
-  return (
-    <div className="match">
-      <div className="match-overview">
-        <div
-          className="score-ring"
-          role="img"
-          aria-label={`综合匹配度 ${m.score}%`}
-        >
-          <svg viewBox="0 0 80 80" aria-hidden="true">
-            <circle cx="40" cy="40" r={radius} className="ring-track" />
-            <circle
-              cx="40"
-              cy="40"
-              r={radius}
-              className="ring-value"
-              strokeDasharray={`${(circumference * m.score) / 100} ${circumference}`}
-            />
-          </svg>
-          <strong>
-            {m.score}
-            <small>%</small>
-          </strong>
-        </div>
-        <div>
-          <h4>综合匹配度</h4>
-          <p>{m.role}</p>
-        </div>
-        <Icon name="spark" size={23} />
-      </div>
-      <Disclosure title="匹配维度" icon="spark">
-        <div className="dimensions">
-          {Object.entries(m.dimensions).map(([k, v]) => (
-            <label key={k}>
-              <span>
-                {k}
-                <b>{v}%</b>
-              </span>
-              <progress max="100" value={v} />
-            </label>
-          ))}
-        </div>
-      </Disclosure>
-    </div>
-  );
+  return <div className="match-summary">
+    <span className="match-percentage" aria-label={`综合匹配度 ${m.score}%`}>{m.score}<small>%</small></span>
+    <div className="match-summary-copy"><strong>综合匹配度</strong><span>推荐岗位 · {m.role}</span></div>
+    {m.demo && <span className="demo-label">模拟结果</span>}
+  </div>;
 }
 export function Score({
   match: m,
@@ -430,57 +405,30 @@ export function Score({
         overlap(a).length / Math.max(1, a.skills.length),
     )[0];
   return (
-    <>
+    <section className="match-panel">
       <MatchScore match={m} />
-      <details className="match-explanation">
-        <summary>
-          <span>
-            <Icon name="spark" size={16} />
-            查看匹配分析
-          </span>
-          {m.demo && <span className="demo-label">模拟结果</span>}
-          <Icon name="chevron" size={15} />
-        </summary>
-        <AIInsight title="为什么推荐" demo={m.demo} className="match-reason">
-          <dl className="match-facts">
-            <div>
-              <dt>推荐岗位</dt>
-              <dd>{m.role}</dd>
-            </div>
-            <div>
-              <dt>岗位要求</dt>
-              <dd>{position?.skills.join("、") || "暂无空缺岗位"}</dd>
-            </div>
-            <div>
-              <dt>符合的技能</dt>
-              <dd>
-                {position
-                  ? overlap(position).join("、") || "尚无匹配技能"
-                  : "暂无"}
-              </dd>
-            </div>
-            {need && (
-              <div>
-                <dt>补充需求</dt>
-                <dd>{need}</dd>
-              </div>
-            )}
-            {!m.demo && (
-              <div>
-                <dt>匹配依据</dt>
-                <dd>{m.reason}</dd>
-              </div>
-            )}
-            <div>
-              <dt>需确认</dt>
-              <dd>{m.risk}</dd>
-            </div>
-          </dl>
-        </AIInsight>
-      </details>
-    </>
+      <Disclosure title="匹配分析" icon="spark">
+        <h4 className="analysis-section-title">匹配维度</h4>
+        <div className="match-dimensions">
+          {Object.entries(m.dimensions).map(([label, value]) => <div key={label}>
+            <span>{label}<b>{value}%</b></span>
+            <progress aria-label={label} max="100" value={value} />
+          </div>)}
+        </div>
+        <h4 className="analysis-section-title">推荐依据</h4>
+        <dl className="match-analysis-facts">
+          <div><dt>推荐岗位</dt><dd>{m.role}</dd></div>
+          <div><dt>岗位要求</dt><dd>{position?.skills.join("、") || "暂无空缺岗位"}</dd></div>
+          <div><dt>符合的技能</dt><dd>{position ? overlap(position).join("、") || "尚无匹配技能" : "暂无"}</dd></div>
+          {need && <div><dt>补充需求</dt><dd>{need}</dd></div>}
+          {!m.demo && <div><dt>匹配依据</dt><dd>{m.reason}</dd></div>}
+        </dl>
+        <div className="match-risk"><Icon name="shield" size={16} /><div><strong>需双方确认</strong><p>{m.risk}</p></div></div>
+      </Disclosure>
+    </section>
   );
 }
+
 function roleTone(role: string) {
   return role.includes("前端")
     ? "blue"
@@ -494,18 +442,6 @@ export function RecruitmentTile({ position: p }: { position: Position }) {
   return (
     <div className="recruitment-tile" data-tone={roleTone(p.role)}>
       <div className="slot-heading">
-        <span className="slot-icon">
-          <Icon
-            name={
-              p.role.includes("开发")
-                ? "code"
-                : p.role.includes("设计")
-                  ? "spark"
-                  : "briefcase"
-            }
-            size={18}
-          />
-        </span>
         <h5>{p.role}</h5>
       </div>
       <div className="slot-vacancy">
@@ -536,7 +472,7 @@ export function TeamCard({
 }) {
   const vacancies = t.positions.filter((p) => p.count > 0);
   return (
-    <article className="card team-card">
+    <article className="card team-card" data-category={t.competition.category}>
       <div className="team-card-top">
         <span className="team-category">
           <Icon name="flag" size={14} />
@@ -550,11 +486,17 @@ export function TeamCard({
       <h3>
         <a href={`#/teams/${t.id}`}>{t.name}</a>
       </h3>
-      <Disclosure
-        title="招募详情"
-        meta={`${vacancies.length} 个岗位 · ${vacancies.reduce((n, p) => n + p.count, 0)} 个空缺`}
-        icon="people"
-      >
+      <div className="team-quick-facts">
+      <div className="vacancy-summary">
+        <strong>{vacancies.reduce((n, p) => n + p.count, 0)}</strong>
+        <span>个招募名额</span>
+      </div>
+      <div className="role-preview" aria-label="正在招募的岗位">
+        {vacancies.slice(0, 2).map((p) => <span key={p.id}>{p.role}</span>)}
+        {!vacancies.length && <span>暂无开放岗位</span>}
+      </div>
+      </div>
+      <Disclosure title="岗位要求" icon="people">
         <p className="description">{t.intro}</p>
         <section className="team-recruiting">
           <div className="recruiting-heading">
@@ -685,11 +627,7 @@ export function ProfileView({
         <p className="profile-bio">{p.bio}</p>
         <div className="profile-stats">
           <span>
-            <b>{p.skills.length.toString().padStart(2, "0")}</b>项技能
-          </span>
-          <span>
-            <Icon name="book" />
-            个人能力档案
+            已填写 {p.skills.length} 项技能
           </span>
         </div>
       </div>
@@ -1009,6 +947,7 @@ export function PositionEditor({
         const roleList = roles.includes(p.role) ? roles : [p.role, ...roles];
         return (
           <div className="position-edit" key={p.id}>
+            <div className="position-edit-heading"><span><Icon name="briefcase" size={17} /></span><strong>招募岗位</strong></div>
             <input type="hidden" name={`position_id_${i}`} value={p.id} />
             <Select
               label="岗位"

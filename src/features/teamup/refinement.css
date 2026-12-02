@@ -1294,20 +1294,29 @@ main[data-page="home"] > .hero {
   color: #46715a;
 }
 .team-detail-hero {
-  background: linear-gradient(125deg, #12985d, #10aa6b);
-  margin: -24px -18px 24px;
-  border-radius: 0 0 28px 28px;
-  padding: 22px 22px 28px;
+  background: transparent;
+  margin: 0 0 24px;
+  border-radius: 0;
+  padding: 0;
+}
+.team-detail-hero h1 {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.team-detail-hero .row {
+  align-items: flex-start;
+  flex-wrap: wrap;
 }
 .team-detail-hero .status {
-  background: #fff;
-  color: #117547;
+  background: var(--mint);
+  color: var(--green);
 }
 .team-detail-hero .detail-category {
-  color: #e3faee;
+  color: var(--green);
 }
 .team-detail-hero > p {
-  color: #f0fff6;
+  color: var(--muted);
 }
 .profile-head {
   background: #fff;
@@ -1359,7 +1368,7 @@ main[data-page="home"] > .hero {
 }
 main[data-page="profile"] .profile-head,
 main[data-page="talent"] .profile-head {
-  margin-top: -40px;
+  margin-top: 0;
   position: relative;
 }
 main[data-page="profile"] > .page-title,
@@ -1797,83 +1806,108 @@ main[data-page="home"] > .hero {
   margin: 0 0 22px;
   padding: 14px;
   border-radius: 22px;
-  background: #e2f3e9;
+  background: linear-gradient(125deg, #12985d, #10a667);
 }
 .hero .entry-card {
   min-height: 112px;
   box-shadow: none;
 }
-main[data-page="teams"] > .page-title {
+/* Shared whitespace above every page heading. */
+main > .page-title,
+main[data-page="auth"] > .page-title,
+main[data-page="profile"] > .page-title,
+main[data-page="talent"] > .page-title {
   background: transparent;
   margin: 0 0 22px;
   padding: 0;
   border-radius: 0;
   min-height: 48px;
 }
-main[data-page="teams"] > .page-title h1 {
-  color: #203d32;
+main > .page-title h1 {
+  color: var(--ink);
 }
-main[data-page="teams"] > .page-title .button {
-  background: #07834d;
+main > .page-title > .title-copy > .muted {
+  color: var(--muted);
+}
+main > .page-title .title-action > .button,
+main > .page-title .title-action > button {
+  background: var(--green);
   color: #fff;
-  border-color: #07834d;
+  border-color: var(--green);
   box-shadow: none;
 }
-.home-team-grid.grid {
+.team-selector {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.team-selector > button {
+  min-width: 0;
+  width: 100%;
+  min-height: 84px;
+  margin: 0;
+  white-space: normal;
+  text-align: left;
+}
+.team-selector > button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.team-grid.grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   align-items: start;
 }
-.home-team-grid > .team-card {
+.team-grid > .team-card {
   padding: 14px 12px;
   border-radius: 18px;
   min-width: 0;
   margin: 0;
 }
-.home-team-grid .team-card-top {
+.team-grid .team-card-top {
   align-items: flex-start;
   flex-direction: column;
   gap: 8px;
 }
-.home-team-grid .team-category {
+.team-grid .team-category {
   font-size: 12px;
   padding: 5px 7px;
 }
-.home-team-grid .status {
+.team-grid .status {
   font-size: 12px;
   padding: 3px 6px;
 }
-.home-team-grid .competition {
+.team-grid .competition {
   font-size: 12px;
   line-height: 1.5;
   margin: 12px 0 6px;
 }
-.home-team-grid h3 {
+.team-grid h3 {
   font-size: 17px;
   line-height: 1.5;
   margin: 6px 0 12px;
   overflow-wrap: anywhere;
 }
-.home-team-grid .info-disclosure > summary {
+.team-grid .info-disclosure > summary {
   padding: 10px 8px;
   gap: 4px;
   flex-wrap: wrap;
 }
-.home-team-grid .disclosure-icon {
+.team-grid .disclosure-icon {
   display: none;
 }
-.home-team-grid .disclosure-title {
+.team-grid .disclosure-title {
   font-size: 13px;
   flex-basis: 100%;
 }
-.home-team-grid .disclosure-title small {
+.team-grid .disclosure-title small {
   font-size: 12px;
 }
-.home-team-grid .disclosure-toggle {
+.team-grid .disclosure-toggle {
   margin-top: 4px;
 }
-.home-team-grid footer {
+.team-grid footer {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -1881,31 +1915,31 @@ main[data-page="teams"] > .page-title .button {
   margin-top: 12px;
   padding-top: 12px;
 }
-.home-team-grid .team-roster {
+.team-grid .team-roster {
   width: 100%;
 }
-.home-team-grid .member-composition {
+.team-grid .member-composition {
   font-size: 12px;
   gap: 5px;
 }
-.home-team-grid .avatar-group {
+.team-grid .avatar-group {
   display: none;
 }
-.home-team-grid footer .button {
+.team-grid footer .button {
   width: 100%;
   padding: 9px 8px;
   min-height: 36px;
   font-size: 13px;
 }
-.home-team-grid > .team-card:has(.info-disclosure[open]) {
+.team-grid > .team-card:has(.info-disclosure[open]) {
   grid-column: 1 / -1;
 }
-.home-team-grid > .team-card:has(.info-disclosure[open]) .disclosure-title {
+.team-grid > .team-card:has(.info-disclosure[open]) .disclosure-title {
   flex-basis: auto;
 }
-.home-team-grid > .team-card:has(.info-disclosure[open]) .disclosure-toggle {
+.team-grid > .team-card:has(.info-disclosure[open]) .disclosure-toggle {
   margin-top: 0;
 }
-.home-team-grid > .team-card:has(.info-disclosure[open]) .disclosure-icon {
+.team-grid > .team-card:has(.info-disclosure[open]) .disclosure-icon {
   display: grid;
 }

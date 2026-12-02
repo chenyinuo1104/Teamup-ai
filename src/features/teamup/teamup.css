@@ -2058,16 +2058,7 @@ main[data-page="messages"] > .tabs {
   position: relative;
   overflow: hidden;
 }
-.request-card[data-state="待处理"]:before {
-  content: "";
-  width: 3px;
-  height: 34px;
-  background: #b6b98c;
-  position: absolute;
-  left: 0;
-  top: 23px;
-  border-radius: 0 2px 2px 0;
-}
+
 .message-heading {
   display: flex;
   align-items: center;
