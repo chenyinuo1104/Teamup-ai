@@ -20,6 +20,7 @@ import {
   validatePositionCapacity,
 } from "./services/position-capacity";
 import { canRecruit, todayInShanghai } from "./services/recruitment";
+import { analysisIsDemo } from "./services/analysis";
 import {
   invitationBlock,
   invitationBlockMessage,
@@ -1102,28 +1103,59 @@ export default function TeamUp() {
                     placeholder="例如：已有产品设计成员，还需要前端开发和算法开发。"
                   />
                 </label>
-                {(data.demo || mode === "supabase" || draft.analysis?.demo) && (
-                  <p className="muted">AI 需求解析 · 模拟结果</p>
-                )}
+                <p className="muted">
+                  {data.demo
+                    ? "AI 需求解析 · 模拟结果"
+                    : "提交后将由 AI 分析比赛、项目与招募需求，推荐岗位和人数可在下一步手动调整。"}
+                </p>
               </>
             ) : step === 3 ? (
               <>
                 <AIInsight
                   title="AI 需求解析"
-                  demo={
-                    data.demo || mode === "supabase" || !!draft.analysis?.demo
-                  }
+                  demo={analysisIsDemo(draft.analysis, data.demo)}
                 >
+                  {draft.analysis?.reason && (
+                    <>
+                      <h3>需求分析</h3>
+                      <p>{draft.analysis.reason}</p>
+                    </>
+                  )}
                   <h3>已有能力</h3>
                   <p>
                     {draft.analysis?.existing.join("、") || "尚无已填写的技能"}
                   </p>
                   <h3>建议补充的角色</h3>
-                  <p>{draft.analysis?.gaps.join("、")}</p>
+                  <p>{draft.analysis?.gaps.join("、") || "暂无明确缺口"}</p>
+                  {draft.analysis?.recruitmentIntro && (
+                    <>
+                      <h3>招募文案建议</h3>
+                      <p>{draft.analysis.recruitmentIntro}</p>
+                    </>
+                  )}
+                  {!!draft.analysis?.suggestions?.length && (
+                    <>
+                      <h3>协作建议</h3>
+                      <ul>
+                        {draft.analysis.suggestions.map((s) => (
+                          <li key={s}>{s}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
                 </AIInsight>
-                {draft.positions.map((p) => (
-                  <PositionCard key={p.id} position={p} />
-                ))}
+                {draft.positions.length ? (
+                  draft.positions.map((p) => (
+                    <PositionCard key={p.id} position={p} />
+                  ))
+                ) : (
+                  <p className="muted">
+                    当前没有剩余招募名额，AI 未生成招募岗位。
+                  </p>
+                )}
+                <p className="muted">
+                  以上岗位和人数为 AI 建议，可在下一步手动调整；发布前仍需你确认。
+                </p>
               </>
             ) : (
               <>

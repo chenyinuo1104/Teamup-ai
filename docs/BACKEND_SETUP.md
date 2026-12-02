@@ -177,15 +177,42 @@ npm run build         # next build --webpack
 
 ---
 
-## 9. 尚未完成的 AI 接口
+## 9. AI 能力现状
 
-当前**没有接入任何真实模型服务**，相关能力均为本地启发式或占位：
+### 9.1 招募需求解析（已接入 DeepSeek）
+
+真实库模式（`mode: "supabase"`）的 `analyze` 会调用服务端路由
+`POST /api/ai/analyze`，由服务端持有 `DEEPSEEK_API_KEY` 并请求
+`POST {DEEPSEEK_BASE_URL}/chat/completions`。浏览器只发送比赛/项目文本、
+目标人数、每周投入时间、现有成员角色和招募需求，**不发送 userId、邮箱或令牌**。
+
+- 路由先用 `supabase.auth.getUser()` 校验登录，未登录返回 401。
+- 未配置 `DEEPSEEK_API_KEY` 时返回 503 `AI_NOT_CONFIGURED`，**不会回退到模拟结果**。
+- 请求参数：`stream: false`、`response_format: { type: "json_object" }`、
+  `thinking: { type: "disabled" }`、`max_tokens: 900`、30 秒超时。
+- 服务端将模型 JSON 做结构校验与容量裁剪：`sum(totalCount) <= target - 成员数`，
+  每个岗位人数为正整数，`count` 与 `totalCount` 一致，并生成岗位 id。
+- `existing` 始终取真实传入的成员角色，模型无法编造现有成员能力。
+- 失败（鉴权、额度、限流、超时、网络、非法 JSON/结构）返回带 `error.code` 与
+  中文 `error.message` 的响应，前端直接展示，不会伪造成功。
+
+环境变量（均为服务端变量，不能加 `NEXT_PUBLIC_` 前缀）：
+
+| 变量 | 必填 | 默认值 |
+| --- | --- | --- |
+| `DEEPSEEK_API_KEY` | 是 | 无，缺失时 AI 分析不可用 |
+| `DEEPSEEK_BASE_URL` | 否 | `https://api.deepseek.com` |
+| `DEEPSEEK_MODEL` | 否 | `deepseek-flash` |
+
+Mock 模式仍使用 `mock/api.js` 的本地模板分析，结果标记 `demo: true`，
+UI 显示「模拟结果」；只有真实 DeepSeek 调用成功的结果才是 `demo: false`。
+
+### 9.2 仍未实现的能力
 
 | 能力 | 现状 | 位置 |
 | --- | --- | --- |
-| 招募需求解析（`analyze`） | 关键词匹配 + 模板岗位，返回 `demo: true`，UI 标注「模拟结果」 | `supabase-service.ts` 的 `localAnalysis()`、`mock/api.js` 的 `analyze` |
 | AI 人才推荐 / 匹配打分 | **未实现**。真实库模式已隐藏「AI 为我推荐」入口；「找人才」仅按「愿意接收邀请」列出人才，不排序、不打分 | `TeamUp.tsx`、`list_invitable_talents` |
 | 团队能力诊断 | 已下线（原 Mock 诊断面板被「找人才」取代） | — |
 
-后续接入真实模型时，建议新增独立服务端路由（如 `src/app/api/ai/analyze/route.ts`），
-由服务端持有模型密钥，前端只传队伍上下文；不要在前端暴露任何模型 API Key。
+API 模式（`mode: "api"`）的 `analyze` 行为保持不变：配置了 `endpoints.analyze`
+时走远端，否则按 `mockAI` 使用本地模拟；它不经过上述 DeepSeek 路由。

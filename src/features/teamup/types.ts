@@ -84,6 +84,10 @@ export interface Analysis {
   gaps: string[];
   reason: string;
   positions: Position[];
+  /** Suggested wording for the recruitment post (real AI analyses only). */
+  recruitmentIntro?: string;
+  /** Optional collaboration tips returned by the model. */
+  suggestions?: string[];
 }
 export interface Draft {
   competitionName: string;

@@ -325,32 +325,52 @@ export async function loadSupabaseScreen(
   return filterScreen(adaptSixTables(payload), query, user?.id ?? null);
 }
 
-function localAnalysis(draft: Commands["analyze"]["draft"], need: string): Results["analyze"] {
-  const roles = ["前端开发", "算法开发", "产品设计", "商业策划"].filter((r) =>
-    need.includes(r),
-  );
-  const selected = roles.length ? roles : ["前端开发"];
-  const slots = Math.max(0, draft.target - draft.members.length);
-  return {
-    demo: true,
-    existing: draft.members.map((m) => m.role),
-    gaps: selected,
-    reason: need,
-    positions: selected.slice(0, slots).map((role, i) => ({
-      id: crypto.randomUUID(),
-      role,
-      skills:
-        role === "算法开发"
-          ? ["Python"]
-          : role === "前端开发"
-            ? ["JavaScript"]
-            : role === "产品设计"
-              ? ["Figma"]
-              : ["商业分析"],
-      totalCount: i === 0 ? slots - Math.min(selected.length, slots) + 1 : 1,
-      count: i === 0 ? slots - Math.min(selected.length, slots) + 1 : 1,
-    })),
-  };
+/**
+ * Calls the server-side DeepSeek route. The browser never sees the API key and
+ * the request only carries the fields needed for the analysis (no user ids).
+ */
+async function analyzeWithAi(
+  payload: Commands["analyze"],
+): Promise<Results["analyze"]> {
+  const draft = payload.draft;
+
+  let response: Response;
+  try {
+    response = await fetch("/api/ai/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        competitionName: draft.competitionName,
+        category: draft.category,
+        projectName: draft.name,
+        intro: draft.intro,
+        idea: draft.idea,
+        goal: draft.goal,
+        target: draft.target,
+        hours: draft.hours,
+        memberRoles: draft.members.map((m) => m.role).filter(Boolean),
+        need: payload.need,
+      }),
+    });
+  } catch {
+    throw new SupabaseServiceError("无法连接 AI 分析服务，请检查网络后重试", 0);
+  }
+
+  const data = (await response.json().catch(() => null)) as {
+    analysis?: Results["analyze"];
+    error?: { code?: string; message?: string };
+  } | null;
+
+  if (!response.ok) {
+    throw new SupabaseServiceError(
+      data?.error?.message || "AI 需求分析失败，请稍后重试",
+      response.status,
+    );
+  }
+  if (!data?.analysis || !Array.isArray(data.analysis.positions))
+    throw new SupabaseServiceError("AI 返回的分析结果格式异常，请重试", 502);
+  return data.analysis;
 }
 
 /** Pure mapping used by publish; exported so the payload contract is testable. */
@@ -584,7 +604,7 @@ export async function runSupabaseCommand<K extends keyof Commands>(
     }
     case "analyze": {
       const p = payload as Commands["analyze"];
-      return localAnalysis(p.draft, p.need) as Results[K];
+      return (await analyzeWithAi(p)) as Results[K];
     }
     case "publish":
       return (await publishTeam(
