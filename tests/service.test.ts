@@ -11,13 +11,14 @@ import {
   splitProfile,
   type SixTablePayload,
 } from "../src/features/teamup/services/six-table-adapter";
+import { buildPositionInputs } from "../src/features/teamup/services/supabase-service";
 const payload: SixTablePayload = {
   session: null,
   profiles: [
     {
-      id: "u",
+      user_id: "u",
       name: "公开昵称",
-      avatar: "",
+      avatar_url: "",
       school: "学校",
       major: "专业",
       grade: "大三",
@@ -26,35 +27,36 @@ const payload: SixTablePayload = {
       tools: "",
       experience: "",
       awards: "",
-      portfolio: "",
+      portfolio_url: "",
     },
   ],
   profile_preferences: [
     {
-      profile_id: "u",
+      user_id: "u",
       interests: "私密意向",
-      category: "设计创意",
-      role: "产品设计",
-      hours: 12,
+      competition_category: "设计创意",
+      desired_role: "产品设计",
+      weekly_hours: 12,
       goal: "冲击国奖",
-      cross: true,
-      online: true,
-      invitations: true,
+      cross_school_accepted: true,
+      collaboration_modes: ["线上协作"],
+      accepts_invitations: true,
     },
   ],
   teams: [
     {
       id: "t",
-      captainId: "u",
+      captain_id: "u",
       name: "队伍",
       intro: "",
       idea: "",
-      target: 5,
+      target_member_count: 5,
       goal: "作品落地",
-      hours: 10,
-      collaboration: "线上",
-      deadline: "2027-01-01",
-      status: "招募中",
+      weekly_hours: 10,
+      collaboration_mode: "线上",
+      cross_school_allowed: true,
+      recruitment_deadline: "2027-01-01",
+      recruitment_status: "招募中",
       competition_name: "新比赛",
       competition_category: "设计创意",
       member_count: 3,
@@ -67,13 +69,15 @@ const payload: SixTablePayload = {
       team_id: "t",
       role: "前端开发",
       skills: ["JavaScript"],
+      total_count: 2,
+      recruitment_enabled: true,
       remaining_count: 1,
     },
   ],
   team_members: [
     {
       team_id: "t",
-      profile_id: "u",
+      user_id: "u",
       position_id: "p",
       role: "前端开发",
       joined_at: "2026-11-30",
@@ -91,9 +95,9 @@ const payload: SixTablePayload = {
       message: "邀请",
       status: "已接受",
       created_at: "2026-11-30",
-      event_version: 2,
-      from_read_version: 2,
-      to_read_version: 1,
+      processed_at: "2026-12-01",
+      from_is_read: true,
+      to_is_read: false,
     },
   ],
 };
@@ -101,6 +105,7 @@ test("six-table adapter preserves server counts, embedded competition, skill cat
   const guest = adaptSixTables(payload);
   assert.equal(guest.teams[0].memberCount, 3);
   assert.equal(guest.teams[0].positions[0].count, 1);
+  assert.equal(guest.teams[0].positions[0].totalCount, 2);
   assert.equal(guest.teams[0].competition.name, "新比赛");
   assert.deepEqual(guest.people, []);
   assert.deepEqual(guest.teams[0].members, []);
@@ -110,9 +115,12 @@ test("six-table adapter preserves server counts, embedded competition, skill cat
   assert.equal(logged.people[0].profile.skills[0].category, "设计");
   assert.equal(logged.teams[0].members[0].positionId, "p");
   assert.equal(logged.counts.invitations, 1);
-  assert.equal(logged.requests[0].fromReadVersion, 2);
-  assert.equal(logged.requests[0].toReadVersion, 1);
-  assert.equal(splitProfile(logged.user!.profile).preferences.hours, 12);
+  assert.equal(logged.requests[0].fromIsRead, true);
+  assert.equal(logged.requests[0].toIsRead, false);
+  assert.equal(
+    splitProfile(logged.user!.profile).preferences.hours,
+    12,
+  );
   assert.equal("hours" in splitProfile(logged.user!.profile).profile, false);
 });
 test("Mock asynchronous boundary restricts guests and prohibits directly adding unconfirmed members", async () => {
@@ -173,7 +181,7 @@ test("Mock flow A/B enforces invitation consent, capacity, event revisions and i
     deadline: "2027-06-30",
     members: [{ userId: "u1", role: "产品设计" }],
     positions: [
-      { id: "pos", role: "前端开发", skills: ["JavaScript"], count: 1 },
+      { id: "pos", role: "前端开发", skills: ["JavaScript"], totalCount: 1, count: 1 },
     ],
   };
   await assert.rejects(
@@ -307,4 +315,28 @@ test("API AI simulation requires explicit opt-in and never replaces a failing re
     globalThis.fetch = original;
     configureService({ mode: "mock" });
   }
+});
+
+test("supabase publish maps draft.positions into RPC position_inputs", () => {
+  const draft = {
+    positions: [
+      { id: "p1", role: "JavaScript", skills: ["JavaScript"], totalCount: 2, count: 2 },
+      { id: "p2", role: "算法开发", skills: ["Python"], count: 1 },
+      // The confirm-publish form edits `count` while `totalCount` keeps the
+      // stale AI estimate. The RPC must receive the user-entered value.
+      { id: "p3", role: "产品设计", skills: [], totalCount: 5, count: 3 },
+    ],
+  } as never;
+  const inputs = buildPositionInputs(draft);
+  assert.equal(inputs.length, 3);
+  assert.equal(inputs[0].role, "JavaScript");
+  assert.deepEqual(inputs[0].skills, ["JavaScript"]);
+  assert.equal(inputs[0].totalCount, 2);
+  assert.equal(inputs[1].totalCount, 1);
+  assert.equal(inputs[2].totalCount, 3, "edited count must win over stale totalCount");
+  assert.equal(inputs[0].recruitmentEnabled, true);
+  // Passing the whole command payload instead of the unwrapped draft must not
+  // produce position_inputs — guards the publish payload-unpack bug.
+  assert.deepEqual(buildPositionInputs({ draft } as never), []);
+  assert.deepEqual(buildPositionInputs({} as never), []);
 });

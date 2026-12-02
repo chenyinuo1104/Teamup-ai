@@ -1,64 +1,111 @@
 import type {
   Screen,
-  Team,
   Profile,
   PublicProfile,
   Preferences,
   TeamRequest,
   Match,
+  Position,
 } from "../types";
-// Frontend DTO aliases only. Confirm DB column spelling in API.md before wiring SQL/API.
-export interface ProfileRow extends PublicProfile {
+
+// ── Database row types (snake_case = physical DB columns) ────────────────
+
+export interface ProfileRow {
+  user_id: string;
+  name: string;
+  avatar_url: string;
+  school: string;
+  major: string;
+  grade: string;
+  bio: string;
+  skills: { name: string; level: string; category?: string }[];
+  tools: string;
+  experience: string;
+  awards: string;
+  portfolio_url: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface PreferenceRow {
+  user_id: string;
+  interests: string;
+  competition_category: string;
+  desired_role: string;
+  weekly_hours: number;
+  goal: string;
+  cross_school_accepted: boolean;
+  collaboration_modes: string[];
+  accepts_invitations: boolean;
+  updated_at?: string;
+}
+
+export interface TeamRow {
   id: string;
-}
-export interface PreferenceRow extends Preferences {
-  profile_id: string;
-}
-export interface TeamRow extends Omit<
-  Team,
-  "competition" | "members" | "positions" | "memberCount" | "roleSummary"
-> {
+  captain_id: string;
+  name: string;
+  intro: string;
+  idea: string;
+  target_member_count: number;
+  goal: string;
+  weekly_hours: number;
+  collaboration_mode: string;
+  cross_school_allowed: boolean;
+  recruitment_deadline: string;
+  recruitment_status: string;
   competition_name: string;
   competition_category: string;
-  member_count: number;
-  role_summary: string[];
+  competition_intro?: string;
+  registration_deadline?: string;
+  submission_deadline?: string;
+  eligibility?: string;
+  member_limit_min?: number;
+  member_limit_max?: number;
+  website_url?: string;
+  created_at?: string;
+  updated_at?: string;
+  // Derived (computed by query, not stored)
+  member_count?: number;
+  role_summary?: string[];
 }
+
 export interface PositionRow {
   id: string;
   team_id: string;
   role: string;
   skills: string[];
-  remaining_count: number;
+  total_count: number;
+  recruitment_enabled: boolean;
+  created_at?: string;
+  updated_at?: string;
+  // Derived (computed, not stored)
+  remaining_count?: number;
 }
+
 export interface MemberRow {
   team_id: string;
-  profile_id: string;
-  position_id: string | null;
+  user_id: string;
   role: string;
+  position_id: string | null;
   joined_at: string;
 }
-export interface RequestRow extends Omit<
-  TeamRequest,
-  | "teamId"
-  | "positionId"
-  | "personId"
-  | "fromId"
-  | "toId"
-  | "createdAt"
-  | "eventVersion"
-  | "fromReadVersion"
-  | "toReadVersion"
-> {
+
+export interface RequestRow {
+  id: string;
+  type: "application" | "invitation";
   team_id: string;
   position_id: string;
   person_id: string;
   from_id: string;
   to_id: string;
+  message: string;
+  status: TeamRequest["status"];
   created_at: string;
-  event_version: number;
-  from_read_version: number;
-  to_read_version: number;
+  processed_at: string | null;
+  from_is_read: boolean;
+  to_is_read: boolean;
 }
+
 export interface SixTablePayload {
   session: { userId: string; email?: string } | null;
   profiles: ProfileRow[];
@@ -69,20 +116,26 @@ export interface SixTablePayload {
   requests: RequestRow[];
   matches?: Record<string, Match>;
 }
-const defaults: Preferences = {
+
+// ── Defaults ───────────────────────────────────────────────────────────────
+
+const defaultPreferences: Preferences = {
   interests: "",
   category: "",
   role: "",
   hours: 0,
   goal: "",
   cross: false,
-  online: false,
+  collaborationModes: [],
   invitations: false,
 };
-function publicFields(p: ProfileRow): PublicProfile {
+
+// ── Mapping helpers ────────────────────────────────────────────────────────
+
+function toPublicProfile(p: ProfileRow): PublicProfile {
   return {
     name: p.name,
-    avatar: p.avatar,
+    avatar: p.avatar_url,
     school: p.school,
     major: p.major,
     grade: p.grade,
@@ -95,94 +148,130 @@ function publicFields(p: ProfileRow): PublicProfile {
     tools: p.tools,
     experience: p.experience,
     awards: p.awards,
-    portfolio: p.portfolio,
+    portfolio: p.portfolio_url,
   };
 }
+
+function toPreferences(pr: PreferenceRow): Preferences {
+  return {
+    interests: pr.interests,
+    category: pr.competition_category,
+    role: pr.desired_role,
+    hours: pr.weekly_hours,
+    goal: pr.goal,
+    cross: pr.cross_school_accepted,
+    collaborationModes: pr.collaboration_modes,
+    invitations: pr.accepts_invitations,
+  };
+}
+
+function toPosition(pos: PositionRow): Position {
+  return {
+    id: pos.id,
+    role: pos.role,
+    skills: [...pos.skills],
+    totalCount: pos.total_count,
+    count: pos.remaining_count ?? pos.total_count,
+  };
+}
+
+function toTeamRequest(r: RequestRow): TeamRequest {
+  return {
+    id: r.id,
+    type: r.type,
+    teamId: r.team_id,
+    positionId: r.position_id,
+    personId: r.person_id,
+    fromId: r.from_id,
+    toId: r.to_id,
+    message: r.message,
+    status: r.status,
+    createdAt: r.created_at,
+    processedAt: r.processed_at ?? undefined,
+    fromIsRead: r.from_is_read,
+    toIsRead: r.to_is_read,
+  };
+}
+
+// ── Main adapter ───────────────────────────────────────────────────────────
+
 export function adaptSixTables(payload: SixTablePayload): Screen {
   const id = payload.session?.userId;
-  const self = id ? payload.profiles.find((p) => p.id === id) : undefined;
-  const prefs = id
-    ? payload.profile_preferences.find((p) => p.profile_id === id)
+
+  const selfRow = id
+    ? payload.profiles.find((p) => p.user_id === id)
     : undefined;
-  const user = self
+  const prefsRow = id
+    ? payload.profile_preferences.find((p) => p.user_id === id)
+    : undefined;
+
+  const user = selfRow
     ? {
-        id: self.id,
+        id: selfRow.user_id,
         email: payload.session?.email,
-        profile: { ...publicFields(self), ...defaults, ...prefs } as Profile,
+        profile: {
+          ...toPublicProfile(selfRow),
+          ...defaultPreferences,
+          ...(prefsRow ? toPreferences(prefsRow) : {}),
+        } as Profile,
       }
     : null;
-  if (user) Reflect.deleteProperty(user.profile, "profile_id");
+
   const requests: TeamRequest[] = user
     ? payload.requests
         .filter((r) => r.from_id === id || r.to_id === id)
-        .map((r) => ({
-          id: r.id,
-          type: r.type,
-          teamId: r.team_id,
-          positionId: r.position_id,
-          personId: r.person_id,
-          fromId: r.from_id,
-          toId: r.to_id,
-          message: r.message,
-          status: r.status,
-          createdAt: r.created_at,
-          eventVersion: r.event_version,
-          fromReadVersion: r.from_read_version,
-          toReadVersion: r.to_read_version,
-        }))
+        .map(toTeamRequest)
     : [];
+
   const counts: Screen["counts"] = {
     applications: 0,
     invitations: 0,
     sentapps: 0,
     sentinvites: 0,
   };
+
   for (const r of requests) {
     const incoming = r.toId === id;
-    const key = incoming
+    const key: MessageTabKey = incoming
       ? r.type === "application"
         ? "applications"
         : "invitations"
       : r.type === "application"
         ? "sentapps"
         : "sentinvites";
-    if ((incoming ? r.toReadVersion : r.fromReadVersion) !== r.eventVersion)
-      counts[key]++;
+    const isUnread = incoming ? !r.toIsRead : !r.fromIsRead;
+    if (isUnread) counts[key]++;
   }
+
   return {
     user,
     accounts: [],
     teams: payload.teams.map((t) => ({
       id: t.id,
-      captainId: t.captainId,
+      captainId: t.captain_id,
       name: t.name,
       intro: t.intro,
       idea: t.idea,
-      target: t.target,
+      target: t.target_member_count,
       goal: t.goal,
-      hours: t.hours,
-      collaboration: t.collaboration,
-      deadline: t.deadline,
-      status: t.status,
+      hours: t.weekly_hours,
+      collaboration: t.collaboration_mode,
+      deadline: t.recruitment_deadline,
+      status: t.recruitment_status,
       competition: {
         name: t.competition_name,
         category: t.competition_category,
       },
-      memberCount: t.member_count,
-      roleSummary: t.role_summary,
+      memberCount: t.member_count ?? 0,
+      roleSummary: t.role_summary ?? [],
       positions: payload.positions
         .filter((p) => p.team_id === t.id)
-        .map((p) => ({
-          id: p.id,
-          role: p.role,
-          skills: [...p.skills],
-          count: p.remaining_count,
-        })),
+        .map(toPosition),
       members: user
         ? payload.team_members
             .filter((m) => m.team_id === t.id)
             .map((m) => ({
-              userId: m.profile_id,
+              userId: m.user_id,
               role: m.role,
               positionId: m.position_id || undefined,
               joinedAt: m.joined_at,
@@ -190,7 +279,10 @@ export function adaptSixTables(payload: SixTablePayload): Screen {
         : [],
     })),
     people: user
-      ? payload.profiles.map((p) => ({ id: p.id, profile: publicFields(p) }))
+      ? payload.profiles.map((p) => ({
+          id: p.user_id,
+          profile: toPublicProfile(p),
+        }))
       : [],
     requests,
     counts,
@@ -198,6 +290,11 @@ export function adaptSixTables(payload: SixTablePayload): Screen {
     demo: false,
   };
 }
+
+type MessageTabKey = keyof Screen["counts"];
+
+// ── splitProfile: Profile → public profile + preferences ──────────────────
+
 export function splitProfile(profile: Profile) {
   const {
     interests,
@@ -206,7 +303,7 @@ export function splitProfile(profile: Profile) {
     hours,
     goal,
     cross,
-    online,
+    collaborationModes,
     invitations,
     ...publicProfile
   } = profile;
@@ -219,8 +316,43 @@ export function splitProfile(profile: Profile) {
       hours,
       goal,
       cross,
-      online,
+      collaborationModes,
       invitations,
+    },
+  };
+}
+
+// ── profileToRow: reverse mapping for writes ──────────────────────────────
+
+export function profileToRows(
+  userId: string,
+  profile: Profile,
+): { profile: ProfileRow; preferences: PreferenceRow } {
+  return {
+    profile: {
+      user_id: userId,
+      name: profile.name,
+      avatar_url: profile.avatar,
+      school: profile.school,
+      major: profile.major,
+      grade: profile.grade,
+      bio: profile.bio,
+      skills: profile.skills,
+      tools: profile.tools,
+      experience: profile.experience,
+      awards: profile.awards,
+      portfolio_url: profile.portfolio,
+    },
+    preferences: {
+      user_id: userId,
+      interests: profile.interests,
+      competition_category: profile.category,
+      desired_role: profile.role,
+      weekly_hours: profile.hours,
+      goal: profile.goal,
+      cross_school_accepted: profile.cross,
+      collaboration_modes: profile.collaborationModes,
+      accepts_invitations: profile.invitations,
     },
   };
 }
