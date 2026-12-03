@@ -44,42 +44,42 @@ main[data-page="home"] > .hero { padding: 12px; margin: 0 0 25px; background: li
 .home-section-heading h2 { font-size: 20px; font-weight: 750; }
 .section-heading .text-link { font-size: 12px; color: #808b84; display: inline-flex; gap: 4px; }
 /* Distinct category identity and visible recruitment facts, before disclosure. */
-.team-grid.grid { gap: 10px; align-items: start; }
-#app .team-grid > .team-card { padding: 12px; border-radius: 14px; box-shadow: 0 2px 6px #203c2504; border: 1px solid #eaf0ec; overflow: hidden; }
+:is(.team-grid, .home-team-grid).grid { gap: 10px; align-items: start; }
+#app :is(.team-grid, .home-team-grid) > .team-card { padding: 12px; border-radius: 14px; box-shadow: 0 2px 6px #203c2504; border: 1px solid #eaf0ec; overflow: hidden; }
 .team-card { --category: #098858; --category-bg: #edf9f1; }
 .team-card[data-category="商业创业"] { --category: #bd7941; --category-bg: #fff5e9; }
 .team-card[data-category="数据科学"] { --category: #4d79c0; --category-bg: #eef5ff; }
 .team-card[data-category="设计创意"] { --category: #8864bb; --category-bg: #f6f0ff; }
-.team-grid .team-card-top { position: relative; display: grid; grid-template-columns: 38px minmax(0,1fr); grid-template-rows: auto auto; column-gap: 7px; row-gap: 3px; align-items: center; padding: 0 0 11px; margin: 0 0 11px; border-bottom: 1px solid #f0f3f1; min-height: 50px; }
+:is(.team-grid, .home-team-grid) .team-card-top { position: relative; display: grid; grid-template-columns: 38px minmax(0,1fr); grid-template-rows: auto auto; column-gap: 7px; row-gap: 3px; align-items: center; padding: 0 0 11px; margin: 0 0 11px; border-bottom: 1px solid #f0f3f1; min-height: 50px; }
 .category-emblem { grid-row: 1 / 3; display: grid; place-items: center; width: 38px; height: 42px; border-radius: 11px; color: var(--category); background: var(--category-bg); }
 .category-emblem svg { stroke-width: 1.8; }
-.team-grid .team-category { color: var(--category); font-size: 12px; line-height: 1.4; padding: 0; background: transparent; font-weight: 650; white-space: nowrap; }
-.team-grid .team-category > svg { display: none; }
-.team-grid .team-card-top .status { justify-self: start; font-size: 11px; padding: 0; line-height: 1.5; background: transparent; color: #77837b; font-weight: 400; }
-.team-grid .team-card-top .status::before { width: 4px; height: 4px; margin-right: 4px; background: #16a168; }
-.team-grid .competition { font-size: 12px; line-height: 1.5; color: #8a928e; margin: 0 0 5px; min-height: 36px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.team-grid h3 { font-size: 16px; line-height: 1.5; font-weight: 750; margin: 0 0 10px; min-height: 48px; overflow-wrap: anywhere; }
+:is(.team-grid, .home-team-grid) .team-category { color: var(--category); font-size: 12px; line-height: 1.4; padding: 0; background: transparent; font-weight: 650; white-space: nowrap; }
+:is(.team-grid, .home-team-grid) .team-category > svg { display: none; }
+:is(.team-grid, .home-team-grid) .team-card-top .status { justify-self: start; font-size: 11px; padding: 0; line-height: 1.5; background: transparent; color: #77837b; font-weight: 400; }
+:is(.team-grid, .home-team-grid) .team-card-top .status::before { width: 4px; height: 4px; margin-right: 4px; background: #16a168; }
+:is(.team-grid, .home-team-grid) .competition { font-size: 12px; line-height: 1.5; color: #8a928e; margin: 0 0 5px; min-height: 36px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+:is(.team-grid, .home-team-grid) h3 { font-size: 16px; line-height: 1.5; font-weight: 750; margin: 0 0 10px; min-height: 48px; overflow-wrap: anywhere; }
 .vacancy-summary { display: flex; align-items: baseline; gap: 4px; margin-bottom: 8px; }
 .vacancy-summary strong { font-size: 23px; font-weight: 750; line-height: 1; color: #e58136; font-variant-numeric: tabular-nums; }
 .vacancy-summary > span { font-size: 12px; color: #9b8a7b; }
 .role-preview { display: flex; flex-wrap: wrap; gap: 4px; min-height: 44px; align-content: start; margin: 0 0 9px; }
 .role-preview span { padding: 3px 5px; background: #f4f6f5; color: #5f6f65; font-size: 11px; line-height: 1.4; border-radius: 4px; }
-.team-grid .team-card .info-disclosure { border: 0; border-radius: 0; margin: 0; background: transparent; }
-.team-grid .team-card .info-disclosure > summary { display: flex; padding: 8px 0; gap: 3px; background: transparent; border-top: 1px solid #f0f3f1; border-bottom: 0; flex-wrap: nowrap; }
-.team-grid .team-card .info-disclosure .disclosure-icon { display: none; }
-.team-grid .team-card .disclosure-title { flex: 1; flex-basis: auto; color: #839087; font-size: 12px; font-weight: 400; }
-.team-grid .team-card .disclosure-toggle { margin: 0; color: var(--green); font-size: 12px; gap: 2px; }
-.team-grid .team-card .disclosure-toggle svg { width: 12px; }
-.team-grid .disclosure-body { padding: 12px 0; }
-.team-grid .team-card footer { padding-top: 9px; margin-top: 0; gap: 8px; border-top: 0; }
-.team-grid .member-composition { font-size: 11px; color: #8a948e; }
-.team-grid .member-composition b { color: #506b5a; }
-.team-grid .team-roster progress { height: 3px; margin-top: 5px; }
-.team-grid .team-card footer .button { min-height: 34px; padding: 7px; background: #edf8f1; color: #07834d; border: 1px solid #d9efdf; box-shadow: none; border-radius: 8px; font-size: 13px; }
-.team-grid > .team-card:has(.info-disclosure[open]) { grid-column: 1 / -1; }
-.team-grid > .team-card:has(.info-disclosure[open]) h3 { min-height: 0; }
-.team-grid > .team-card:has(.info-disclosure[open]) .competition { min-height: 0; }
-.team-grid > .team-card:has(.info-disclosure[open]) .role-preview { min-height: 0; }
+:is(.team-grid, .home-team-grid) .team-card .info-disclosure { border: 0; border-radius: 0; margin: 0; background: transparent; }
+:is(.team-grid, .home-team-grid) .team-card .info-disclosure > summary { display: flex; padding: 8px 0; gap: 3px; background: transparent; border-top: 1px solid #f0f3f1; border-bottom: 0; flex-wrap: nowrap; }
+:is(.team-grid, .home-team-grid) .team-card .info-disclosure .disclosure-icon { display: none; }
+:is(.team-grid, .home-team-grid) .team-card .disclosure-title { flex: 1; flex-basis: auto; color: #839087; font-size: 12px; font-weight: 400; }
+:is(.team-grid, .home-team-grid) .team-card .disclosure-toggle { margin: 0; color: var(--green); font-size: 12px; gap: 2px; }
+:is(.team-grid, .home-team-grid) .team-card .disclosure-toggle svg { width: 12px; }
+:is(.team-grid, .home-team-grid) .disclosure-body { padding: 12px 0; }
+:is(.team-grid, .home-team-grid) .team-card footer { padding-top: 9px; margin-top: 0; gap: 8px; border-top: 0; }
+:is(.team-grid, .home-team-grid) .member-composition { font-size: 11px; color: #8a948e; }
+:is(.team-grid, .home-team-grid) .member-composition b { color: #506b5a; }
+:is(.team-grid, .home-team-grid) .team-roster progress { height: 3px; margin-top: 5px; }
+:is(.team-grid, .home-team-grid) .team-card footer .button { min-height: 34px; padding: 7px; background: #edf8f1; color: #07834d; border: 1px solid #d9efdf; box-shadow: none; border-radius: 8px; font-size: 13px; }
+:is(.team-grid, .home-team-grid) > .team-card:has(.info-disclosure[open]) { grid-column: 1 / -1; }
+:is(.team-grid, .home-team-grid) > .team-card:has(.info-disclosure[open]) h3 { min-height: 0; }
+:is(.team-grid, .home-team-grid) > .team-card:has(.info-disclosure[open]) .competition { min-height: 0; }
+:is(.team-grid, .home-team-grid) > .team-card:has(.info-disclosure[open]) .role-preview { min-height: 0; }
 /* Search and controls have their own visual hierarchy. */
 .tabs { display: flex; gap: 3px; padding: 4px; background: #e9efeb; border: 0; border-radius: 11px; }
 .tabs > button,.tabs > .button { min-width: 0; min-height: 39px; padding: 9px 8px; border: 0; border-radius: 8px; font-size: 13px; color: #78857b; font-weight: 500; background: transparent; }
@@ -171,17 +171,17 @@ form > h2 { font-size: 18px; }
   .app-header > .quiet { padding: 3px 5px; font-size: 10px; }
   .hero .entry-card { padding: 15px 11px; }
   .entry-description { font-size: 11px; }
-  #app .team-grid > .team-card { padding: 10px; }
-  .team-grid .team-card-top { grid-template-columns: 32px minmax(0,1fr); gap: 5px; }
+  #app :is(.team-grid, .home-team-grid) > .team-card { padding: 10px; }
+  :is(.team-grid, .home-team-grid) .team-card-top { grid-template-columns: 32px minmax(0,1fr); gap: 5px; }
   .category-emblem { width: 32px; height: 38px; }
-  .team-grid .team-category { font-size: 11px; }
+  :is(.team-grid, .home-team-grid) .team-category { font-size: 11px; }
   .page-title h1 { font-size: 23px; }
   main > .page-title .title-action > button { padding: 8px 10px; font-size: 12px; }
 }
 @media (prefers-reduced-motion:reduce) { button,.button { transition: none; } }
 .request-card > .actions > button.primary,
 .request-card > .actions > button.secondary { border-radius: 9px; }
-.team-grid .role-preview span { font-size: 12px; }
+:is(.team-grid, .home-team-grid) .role-preview span { font-size: 12px; }
 
 /* Detail, workspace, forms and sheets share the same surface and control system. */
 :root { --card-radius: 16px; --control-radius: 10px; --soft-ink: #627469; }
@@ -391,7 +391,7 @@ main[data-page="auth"] .auth-brand { flex-direction: row; justify-content: flex-
 .form-section .field-control.has-icon > input { padding-left: 40px; }
 
 /* Compact shared team cards: competition first, without decorative category icons. */
-.team-grid .team-card-top {
+:is(.team-grid, .home-team-grid) .team-card-top {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -402,7 +402,7 @@ main[data-page="auth"] .auth-brand { flex-direction: row; justify-content: flex-
   margin: 0 0 9px;
   gap: 4px 6px;
 }
-.team-grid .competition {
+:is(.team-grid, .home-team-grid) .competition {
   font-size: 15px;
   font-weight: 750;
   line-height: 1.45;
@@ -413,7 +413,7 @@ main[data-page="auth"] .auth-brand { flex-direction: row; justify-content: flex-
   overflow: visible;
   overflow-wrap: anywhere;
 }
-.team-grid h3 {
+:is(.team-grid, .home-team-grid) h3 {
   font-size: 14px;
   line-height: 1.5;
   min-height: 0;
@@ -421,13 +421,13 @@ main[data-page="auth"] .auth-brand { flex-direction: row; justify-content: flex-
   font-weight: 600;
   color: #617269;
 }
-.team-grid .vacancy-summary { margin-bottom: 7px; }
-.team-grid .vacancy-summary strong { font-size: 21px; }
-.team-grid .role-preview { min-height: 0; margin-bottom: 8px; gap: 4px; }
-.team-grid .role-preview span { padding: 3px 4px; }
-.team-grid .team-card .info-disclosure > summary { padding: 7px 0; }
-.team-grid .team-card footer { gap: 7px; padding-top: 3px; }
-.team-grid .team-card footer .button { min-height: 32px; padding: 6px; }
+:is(.team-grid, .home-team-grid) .vacancy-summary { margin-bottom: 7px; }
+:is(.team-grid, .home-team-grid) .vacancy-summary strong { font-size: 21px; }
+:is(.team-grid, .home-team-grid) .role-preview { min-height: 0; margin-bottom: 8px; gap: 4px; }
+:is(.team-grid, .home-team-grid) .role-preview span { padding: 3px 4px; }
+:is(.team-grid, .home-team-grid) .team-card .info-disclosure > summary { padding: 7px 0; }
+:is(.team-grid, .home-team-grid) .team-card footer { gap: 7px; padding-top: 3px; }
+:is(.team-grid, .home-team-grid) .team-card footer .button { min-height: 32px; padding: 6px; }
 
 /* Compact home entries, keeping the two white cards and green surround. */
 .hero .entry-card,.hero .entry-card.entry-join,.hero .entry-card.entry-create {
@@ -515,8 +515,8 @@ main[data-page="home"] > .hero { padding: 10px; border-radius: 18px; margin-bott
   font-weight: 500;
 }
 .disclosure-collapse svg { transform: rotate(180deg); }
-.team-grid .team-card > .info-disclosure > summary { min-height: 35px; }
-.team-grid .team-quick-facts { min-width: 0; }
+:is(.team-grid, .home-team-grid) .team-card > .info-disclosure > summary { min-height: 35px; }
+:is(.team-grid, .home-team-grid) .team-quick-facts { min-width: 0; }
 .match-panel { border: 1px solid #e4eaf1; background: #f8faff; border-radius: 11px; margin: 10px 0 12px; overflow: hidden; min-width: 0; }
 .match-summary { display: flex; align-items: center; gap: 11px; padding: 11px 12px; min-width: 0; }
 .match-percentage { flex-shrink: 0; font-size: 27px; line-height: 1.2; font-weight: 750; color: #6572b2; font-variant-numeric: tabular-nums; }
@@ -547,7 +547,7 @@ main[data-page="home"] > .hero { padding: 10px; border-radius: 18px; margin-bott
 .match-risk > svg { flex-shrink: 0; margin-top: 2px; }
 .match-risk strong { font-size: 12px; font-weight: 600; color: #a58960; }
 .match-risk p { margin: 3px 0 0; font-size: 12px; line-height: 1.7; color: #b29c7d; }
-.team-grid.recommendation-grid { grid-template-columns: minmax(0,1fr); gap: 12px; }
+:is(.team-grid, .home-team-grid).recommendation-grid { grid-template-columns: minmax(0,1fr); gap: 12px; }
 #app .recommendation-grid > .team-card { padding: 14px; }
 .recommendation-grid .team-card-top { margin-bottom: 9px; padding-bottom: 7px; }
 .recommendation-grid .competition { margin-bottom: 3px; }
@@ -610,6 +610,11 @@ main[data-page="home"] > .hero { padding: 10px; border-radius: 18px; margin-bott
 .empty.login-required h3 { margin: 0; line-height: 1.6; }
 .login-required > .button { display: inline-flex; align-items: center; justify-content: center; width: min(180px,100%); min-height: 44px; margin-top: 4px; padding: 10px 18px; border-radius: 10px; font-size: 14px; }
 
+/* Applicant details remain reachable from both identity and action. */
+.message-profile-avatar { display: inline-flex; flex-shrink: 0; border-radius: 50%; }
+.message-profile-name { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.request-card > .actions > .request-profile-link { display: flex; justify-content: center; min-height: 42px; padding: 10px 12px; border: 1px solid #dcebe2; border-radius: 10px; background: #f0f8f3; color: #087d50; font-size: 14px; font-weight: 650; }
+
 /* The whole disclosure header is a touch target, including title and whitespace. */
 #app details > summary {
   width: 100%;
@@ -618,7 +623,7 @@ main[data-page="home"] > .hero { padding: 10px; border-radius: 18px; margin-bott
   touch-action: manipulation;
 }
 #app details > summary > * { pointer-events: none; }
-#app .team-grid .team-card > .info-disclosure > summary,
+#app :is(.team-grid, .home-team-grid) .team-card > .info-disclosure > summary,
 #app .recommendation-grid .team-card > .info-disclosure > summary,
 #app .team-card .match-panel > .info-disclosure > summary,
 #app .filter-panel > summary { min-height: 44px; }

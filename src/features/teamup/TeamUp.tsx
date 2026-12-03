@@ -793,9 +793,12 @@ export default function TeamUp() {
       </>
     );
   else if (path === "/teams") {
-    // Keep the reviewed recommendation entry in every environment. The real
-    // backend does not yet provide team matching; never substitute mock scores.
-    const showAi = ai;
+    // The deployed app hides the recommendation view completely: the real
+    // backend does not provide team matching, so neither a placeholder nor
+    // uncomputed scores may appear there. Development and Mock builds keep the
+    // simulated recommendations, always labelled as such.
+    const aiEnabled = !IS_PRODUCTION_BUILD;
+    const showAi = aiEnabled && ai;
     const recommendationUnavailable = showAi && mode === "supabase";
     let teams = data.teams.filter(
       (t) =>
@@ -823,20 +826,22 @@ export default function TeamUp() {
             发起组队
           </a>
         </Title>
-        <div className="tabs">
-          <button
-            className={!showAi ? "active" : ""}
-            onClick={() => setAi(false)}
-          >
-            全部队伍
-          </button>
+        {aiEnabled && (
+          <div className="tabs">
+            <button
+              className={!showAi ? "active" : ""}
+              onClick={() => setAi(false)}
+            >
+              全部队伍
+            </button>
             <button
               className={showAi ? "active" : ""}
               onClick={() => setAi(true)}
             >
               AI 为我推荐
             </button>
-        </div>
+          </div>
+        )}
         {recommendationUnavailable ? (
           <section className="ai-unavailable" role="status">
             <span><Icon name="spark" size={25} /></span>
@@ -1531,12 +1536,15 @@ export default function TeamUp() {
                 person={p}
                 team={t}
                 type={type}
+                profileHref={`#/talent/${encodeURIComponent(received ? r.fromId : r.toId)}?from=messages`}
               >
                 <a
-                  className="button secondary"
-                  href={`#/talent/${p?.id || ""}`}
+                  className="button secondary request-profile-link"
+                  href={`#/talent/${encodeURIComponent(received ? r.fromId : r.toId)}?from=messages`}
                 >
-                  查看档案
+                  {received && type === "application"
+                    ? "查看申请人详情"
+                    : "查看档案"}
                 </a>
                 {r.status === "待处理" &&
                   (received ? (
@@ -1604,8 +1612,16 @@ export default function TeamUp() {
               className="back icon"
               aria-label="返回"
               onClick={() => {
+                // A talent page opened from the message centre returns there,
+                // so the reviewer keeps the request list in context.
+                const fromMessages =
+                  new URLSearchParams(
+                    location.hash.split("?")[1] || "",
+                  ).get("from") === "messages";
                 location.hash = path.startsWith("/talent/")
-                  ? "/my-teams"
+                  ? fromMessages
+                    ? "/messages"
+                    : "/my-teams"
                   : path.startsWith("/teams/")
                     ? "/teams"
                     : "/";

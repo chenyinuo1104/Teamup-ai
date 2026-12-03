@@ -792,21 +792,36 @@ export function MessageCard({
   team: t,
   type,
   children,
+  profileHref,
 }: {
   request: TeamRequest;
   person?: Person;
   team?: Team;
   type: "application" | "invitation";
   children: ReactNode;
+  /**
+   * Falls back to the person id, so callers that only have the summary still
+   * produce a working link instead of an empty `#/talent/` route.
+   */
+  profileHref?: string;
 }) {
+  const href = profileHref || `#/talent/${encodeURIComponent(p?.id || "")}`;
   return (
     <article className="card request-card" data-state={r.status}>
       <div className="message-heading">
-        <MemberAvatar profile={p?.profile} name="成员" small />
+        <a
+          className="message-profile-avatar"
+          href={href}
+          aria-label={`查看${p?.profile.name || "对方"}的档案`}
+        >
+          <MemberAvatar profile={p?.profile} name="成员" small />
+        </a>
         <div>
           <h3>
-            {p?.profile.name || "成员"} ·{" "}
-            {type === "application" ? "加入申请" : "组队邀请"}
+            <a className="message-profile-name" href={href}>
+              {p?.profile.name || "成员"}
+            </a>{" "}
+            · {type === "application" ? "加入申请" : "组队邀请"}
           </h3>
           <time>{new Date(r.createdAt).toLocaleString("zh-CN")}</time>
         </div>

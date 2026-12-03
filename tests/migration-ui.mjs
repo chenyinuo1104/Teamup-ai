@@ -42,7 +42,9 @@ for (const [route, text] of [
 }
 // Summary/detail disclosure must retain content and remain keyboard operable.
 await go("/", "正在招募的队伍");
-const homeCards = page.locator(".home-team-grid > .team-card");
+// The discovery grid is addressed as .team-grid; .home-team-grid stays a
+// supported legacy hook, so the check accepts either class.
+const homeCards = page.locator(":is(.home-team-grid, .team-grid) > .team-card");
 const firstCardBox = await homeCards.nth(0).boundingBox();
 const secondCardBox = await homeCards.nth(1).boundingBox();
 assert.ok(Math.abs(firstCardBox.y - secondCardBox.y) < 2, "two teams share a row");
@@ -110,12 +112,13 @@ await page
   .getByText("已识别需求：数据科学、每周 8 小时", { exact: true })
   .waitFor();
 assert.match(await page.locator(".result-count").innerText(), /找到 1 支队伍/);
-const analysisToggle = page.locator(".match-explanation summary").first();
+// The match analysis is a shared Disclosure titled 匹配分析 (the ring and the
+// separate "为什么推荐" details were replaced by the horizontal score bar).
+const analysisToggle = page
+  .locator(".match-panel .info-disclosure > summary")
+  .first();
 await analysisToggle.click();
-await page
-  .getByRole("heading", { name: "为什么推荐", exact: true })
-  .first()
-  .waitFor();
+await page.getByText("匹配维度", { exact: true }).first().waitFor();
 assert.equal(
   await page.getByText("补充需求", { exact: true }).first().isVisible(),
   true,
@@ -147,9 +150,10 @@ await page.getByRole("button", { name: "解析招募需求", exact: true }).clic
 await page.getByRole("heading", { name: "已有能力", exact: true }).waitFor();
 await page.getByRole("button", { name: "下一步", exact: true }).click();
 await page.getByRole("button", { name: "发布队伍", exact: true }).click();
-const publishedTeam = page.getByRole("button", {
-  name: "迁移验收小队",
-  exact: true,
+// The selector button now carries the member count next to the team name, so
+// match on text instead of an exact accessible name.
+const publishedTeam = page.locator(".team-selector > button", {
+  hasText: "迁移验收小队",
 });
 await publishedTeam.waitFor();
 assert.equal(
