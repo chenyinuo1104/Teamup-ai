@@ -1,0 +1,1 @@
+{"name":"dazi-ai-prototype","version":"1.0.0","type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build","test":"node --test tests/*.test.js"},"devDependencies":{"vite":"^6.1.0","@playwright/test":"^1.51.0"},"description":"teamup，大学生竞赛双向智能组队平台。"}

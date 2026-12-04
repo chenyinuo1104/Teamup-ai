@@ -1,0 +1,7 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {api} from '../src/services/api.js';
+import {seed} from '../src/data/mock.js';
+test('四类示例与五种状态完整关联，接受状态已有成员一致',()=>{api.write(seed());api.ensureMessageExamples();const db=api.read(),records=db.requests;for(const type of ['application','invitation'])for(const direction of ['fromId','toId'])assert.ok(records.some(r=>r.type===type&&r[direction]==='u1'));assert.equal(new Set(records.map(r=>r.status)).size,5);for(const r of records){const t=db.teams.find(t=>t.id===r.teamId);assert.ok(t.positions.some(p=>p.id===r.positionId));assert.ok(db.users.some(u=>u.id===r.fromId));assert.ok(db.users.some(u=>u.id===r.toId));if(r.status==='已接受')assert.ok(t.members.some(m=>m.userId===r.personId));}});
+test('仅补充一次，保留原记录与已操作示例的状态',()=>{api.write(seed());const prior=api.send('application','t1','p1',null,'我的原申请');api.ensureMessageExamples();const count=api.read().requests.length;assert.deepEqual(api.read().requests.find(r=>r.id===prior.id),prior);api.respond('demo-message-1','已接受');api.ensureMessageExamples();assert.equal(api.read().requests.length,count);assert.equal(api.read().requests.find(r=>r.id==='demo-message-1').status,'已接受');const t=api.read().teams.find(t=>t.id==='demo-message-team');assert.ok(t.members.some(m=>m.userId==='u2'));assert.equal(t.positions[0].count,0);});
+test('已满岗位的示例不会伪装为可接受邀请',()=>{const db=seed();db.teams[0].positions[0].count=0;api.write(db);api.ensureMessageExamples();assert.equal(api.read().requests.find(r=>r.id==='demo-message-3').status,'已失效');});
